@@ -19,6 +19,7 @@
     <div class="nav-group">
       <div class="nav-group-label">開始</div>
       <a class="nav-link" href="index.html"><span class="icon">🏠</span> 總覽</a>
+      <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
@@ -179,7 +180,7 @@
 <h4 id="dex">Dex</h4>
 <p>開源的 OIDC broker，對應用程式提供標準 OIDC 介面，後面轉接到不同的 connector。Lab 有兩個用途：叢集的 Dex 轉接 Keycloak，ArgoCD 內建的 Dex 轉接 Cloudflare Access。見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a>。</p>
 <h4 id="keycloak">Keycloak</h4>
-<p>開源的身份與存取管理系統，Lab 用它模擬獨立於叢集的公司 SSO，跑在 bastion 的 Docker 上。見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a>。</p>
+<p>開源的身份與存取管理系統，Lab 用它當獨立於叢集的 SSO 來源，跑在 bastion 的 Docker 上。見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a>。</p>
 <h4 id="oauth2-proxy">oauth2-proxy</h4>
 <p>擋在應用程式前面的認證反向代理。它自己不管理使用者，只認一個上游 OIDC provider，驗證通過後把身份轉成 HTTP header 交給後端。見 <a href="identity-federation-flow.html">身份聯邦登入流程</a>。</p>
 <h3 id="platform">儲存與平台服務</h3>

@@ -19,6 +19,7 @@
     <div class="nav-group">
       <div class="nav-group-label">開始</div>
       <a class="nav-link" href="index.html"><span class="icon">🏠</span> 總覽</a>
+      <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
@@ -90,7 +91,7 @@
     <h2><span class="eyebrow">對外入口與身份驗證</span>
     Role: keycloak / dex</h2>
 
-<p class="lede">這組 role 建出一條 Cloudflare Access → Keycloak → Dex → 應用程式 的 OIDC 聯邦鏈。它模擬真實公司常見的拓樸：Keycloak 是跨團隊共用的獨立 SSO 來源，Dex 是每個叢集自己的 OIDC broker，叢集內的工具只認自己的 Dex，不必知道公司用哪套上游 IdP。Keycloak 的相關 role 屬於 <code>bastion.yml</code>（接在 <code>vault.yml</code> 之後），Dex 和三個測試 app 屬於 <code>k8s.yml</code>，Keycloak 一定要先於 Dex 就位。登入流程全貌見<a href="identity-federation-flow.html">身份聯邦登入流程</a>，這頁說明部署設計與實測踩到的五個 bug。</p>
+<p class="lede">這組 role 建出一條 Cloudflare Access → Keycloak → Dex → 應用程式 的 OIDC 聯邦鏈。它採用多叢集環境常見的拓樸：Keycloak 是跨團隊共用的獨立 SSO 來源，Dex 是每個叢集自己的 OIDC broker，叢集內的工具只認自己的 Dex，不必知道上游用的是哪套 IdP。Keycloak 的相關 role 屬於 <code>bastion.yml</code>（接在 <code>vault.yml</code> 之後），Dex 和三個測試 app 屬於 <code>k8s.yml</code>，Keycloak 一定要先於 Dex 就位。登入流程全貌見<a href="identity-federation-flow.html">身份聯邦登入流程</a>，這頁說明部署設計與實測踩到的五個 bug。</p>
 
 <h3 id="roles">現在的設定</h3>
 <div class="table-wrap">
@@ -125,7 +126,7 @@
 </div>
 
 <h4 id="keycloak-on-bastion">Keycloak 跑在 bastion</h4>
-<p>理由和 <a href="role-vault.html#why-bastion">Vault</a> 相同。這個 PoC 中 Keycloak 扮演公司既有的 SSO 系統，現實中它不會因為某個叢集重建就消失，所以資料要在 bastion 重建後自動復原。Postgres 資料放 <code>/userap/keycloak/pgdata</code>，也就是 <code>user-data</code> 持久化 volume 上。bastion 重建後容器重啟，會直接接回既有資料，不必重建 realm 和 client。volume 的保護機制見 <a href="infrastructure.html#data-volumes">Terraform / OpenStack § 資料碟</a>。</p>
+<p>理由和 <a href="role-vault.html#why-bastion">Vault</a> 相同。這個 PoC 中 Keycloak 是跨叢集共用的 SSO 來源，不該因為某個叢集重建就消失，所以資料要在 bastion 重建後自動復原。Postgres 資料放 <code>/userap/keycloak/pgdata</code>，也就是 <code>user-data</code> 持久化 volume 上。bastion 重建後容器重啟，會直接接回既有資料，不必重建 realm 和 client。volume 的保護機制見 <a href="infrastructure.html#data-volumes">Terraform / OpenStack § 資料碟</a>。</p>
 <div class="table-wrap">
   <table>
     <thead><tr><th>設定</th><th>值</th></tr></thead>

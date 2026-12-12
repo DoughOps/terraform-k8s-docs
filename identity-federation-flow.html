@@ -19,6 +19,7 @@
     <div class="nav-group">
       <div class="nav-group-label">開始</div>
       <a class="nav-link" href="index.html"><span class="icon">🏠</span> 總覽</a>
+      <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
@@ -124,11 +125,11 @@
     <h4>Dex</h4>
     <p><a href="https://dexidp.io/" target="_blank">dexidp/dex</a>，叢集內唯一對外的 OIDC issuer
       （<code>https://dex.dough-ops.com</code>）。它本身不管密碼，只是把一個標準的 OIDC 介面，轉接到後面某一個
-      「connector」——這裡接的是 Keycloak。叢集裡的工具只需要認識 Dex 這一個 issuer，不需要各自知道公司實際用的是
+      「connector」——這裡接的是 Keycloak。叢集裡的工具只需要認識 Dex 這一個 issuer，不需要各自知道上游實際用的是
       Keycloak，原因見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a> 的 Dex 設計說明。</p>
 
     <h4>Keycloak</h4>
-    <p>開源的身份與存取管理系統，模擬「公司既有、獨立於任何一個叢集的 SSO 來源」。它自己不直接管密碼。realm 裡設定了
+    <p>開源的身份與存取管理系統，在這裡是獨立於任何一個叢集的 SSO 來源。它自己不直接管密碼。realm 裡設定了
       一個 Identity Provider，把真正的登入動作再轉一手給下一個節點：Cloudflare Access。</p>
 
     <h4>Cloudflare Access（Keycloak 的上游 IdP）</h4>

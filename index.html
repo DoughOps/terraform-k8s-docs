@@ -19,6 +19,7 @@
     <div class="nav-group">
       <div class="nav-group-label">開始</div>
       <a class="nav-link active" href="index.html"><span class="icon">🏠</span> 總覽</a>
+      <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
@@ -229,7 +230,7 @@
     cert-manager 加 Cloudflare Origin CA 簽出 wildcard 憑證，整條路徑達到 Full (strict) 加密（<a href="role-cert-manager.html">Role: cert_manager</a>）。Cloudflare Access 擋在 <code>*.dough-ops.com</code> 前面，只放行指定 GitHub org 的成員，Dashboard、Hubble、Grafana 等內部工具見<a href="internal-tools.html">內部工具</a>。
     這個階段也包含 bastion 持久化與重建韌性。bastion 的資料碟在 <code>terraform destroy</code> 後保留，HashiCorp Vault 跑在 bastion 並於重建後自動 unseal，見 <a href="role-vault.html">Role: vault</a>。監控資料用靜態 PV 撐過整個環境重建。細節見<a href="infrastructure.html#data-volumes">資料碟</a>與<a href="teardown.html">全部拆除</a>。</div></li>
   <li><div><strong>Phase 6 · Dex、Keycloak 與 Cloudflare Access 的聯邦 PoC</strong>
-    在 bastion 上裝獨立的 Keycloak，模擬公司既有的 SSO。叢集內的 Dex 當叢集專屬的 OIDC broker，只透過 Dex 去談 Keycloak，應用程式只認 Dex。Dex 對 Keycloak 的呼叫是機器對機器連線，所以 Cloudflare Access 針對這類流量另開範圍收窄的 bypass。設計見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a>，登入流程見<a href="identity-federation-flow.html">身份聯邦登入流程</a>。</div></li>
+    在 bastion 上裝獨立的 Keycloak，當作跨叢集共用的 SSO 來源。叢集內的 Dex 當叢集專屬的 OIDC broker，只透過 Dex 去談 Keycloak，應用程式只認 Dex。Dex 對 Keycloak 的呼叫是機器對機器連線，所以 Cloudflare Access 針對這類流量另開範圍收窄的 bypass。設計見 <a href="role-keycloak-dex.html">Role: keycloak / dex</a>，登入流程見<a href="identity-federation-flow.html">身份聯邦登入流程</a>。</div></li>
   <li><div><strong>Phase 7 · 自架 GitLab CE 與 Runner</strong>
     在 bastion 上以容器跑 GitLab CE，沿用 Cloudflare Access 做邊緣驗證，再疊加 GitLab 自己的 OmniAuth OIDC，過了邊緣驗證就自動登入。instance-wide 的 Runner 使用 Docker executor，讓 CI pipeline 有地方執行。密鑰集中放在加密的 <code>secrets.yml</code>。細節見 <a href="role-gitlab.html">Role: gitlab</a>。</div></li>
   <li><div><strong>Phase 8 · ArgoCD 串接自架 GitLab</strong>
@@ -256,8 +257,8 @@
 <p>先看一次登入實際跳幾次轉，再看 Dex 與 Keycloak 的設計和實測踩到的 bug。</p>
 
     <div class="page-nav">
-      <a class="next" href="getting-started.html"><span class="dir">下一頁</span>
-        <span class="ttl">從零開始建置 →</span></a>
+      <a class="next" href="welcome.html"><span class="dir">下一頁</span>
+        <span class="ttl">DoughOps 平台 →</span></a>
     </div>
 
     <footer class="page-footer">
