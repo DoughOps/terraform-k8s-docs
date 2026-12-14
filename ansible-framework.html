@@ -286,7 +286,7 @@ COPY docs/ /docs</span></pre>
       <tr><td class="mono">ANSIBLE_VAULT_PASSWORD</td><td>解密私鑰與 <code>secrets.yml</code></td></tr>
       <tr><td class="mono">AWS_ACCESS_KEY_ID<br>AWS_SECRET_ACCESS_KEY</td><td>Terraform S3 state backend 憑證，見 <a href="infrastructure.html#state-backend">state backend</a></td></tr>
       <tr><td class="mono">CLOUDFLARE_API_TOKEN</td><td><code>cloudflare/</code> 的 Terraform 操作，<code>make build</code> 與 <code>make teardown</code> 從這裡讀</td></tr>
-      <tr><td class="mono">OS_PASSWORD</td><td>可選，覆蓋 <code>clouds.yaml</code> 的 password 欄位</td></tr>
+      <tr><td class="mono">OS_PASSWORD</td><td>OpenStack 密碼。<code>openstack/clouds.yaml</code> 進版控、不含 password，provider 從這個環境變數取得</td></tr>
     </tbody>
   </table>
 </div>

@@ -322,7 +322,7 @@
 
 <h3 id="limits">已知限制</h3>
 <ul>
-  <li><strong>Pod 到其他節點真實 IP 會被 masquerade</strong>。來源是 Pod CIDR 的封包，在 OpenStack underlay 中除了送往 tor 以外都會被靜默丟棄，來源是節點自己 IP 的封包則不受影響。Cilium 因此設定 <code>enable-remote-node-masquerade</code>，把這類流量的來源改成節點 IP。它只影響 Pod 到節點 IP，目前實際會踩到的是 Pod 連 <code>kubernetes</code> Service，它的 backend 是 3 台 master 的 6443。細節見 <a href="role-cilium.html#remote-node-masquerade">Role: cilium</a> 與 <a href="troubleshooting.html#bug-47">Bug #47</a>。</li>
+  <li><strong>fabric 上主機之間的流量一律經過 tor</strong>。底層 OpenStack 網路會丟掉「同一條連線一個方向直連、另一個方向經 tor」的非對稱流量，只用主機流量就能重現，跟來源是不是 Pod 無關。Pod 網段本來就經 tor（<code>next-hop-self</code>），節點 IP 以前卻是直連，所以 Pod 與節點之間的連線一定不對稱：Pod 連 apiserver 逾時、apiserver 呼叫 webhook 逾時都是這個原因。現在 bastion 與所有 k8s 節點對其他 fabric 主機各有一條 <code>/32 via tor</code>（<code>roles/fabric_routes</code>），比直連的 <code>/24</code> 更精確，所以不分來源一律經 tor。<code>mgmt-net</code> 維持直連。細節見 <a href="bgp-fabric.html#node-ip-via-tor">FRR / iBGP Fabric</a> 與 <a href="troubleshooting.html#bug-76">Bug #76</a>。</li>
   <li><strong>tor 是單點</strong>。單一 route reflector 同時兼任 apiserver 的 haproxy。所有跨節點 Pod 流量的 next-hop 都是 tor，tor 掛掉時，跨節點 Pod 通訊與 apiserver 入口會一起中斷。</li>
   <li><strong>k8s-net 是共用 L2</strong>。節點之間「只能經過 tor」靠協定層強制，做法是 <code>next-hop-self all</code> 加關閉 ICMP redirect。實體拓樸並沒有隔離，細節見 <a href="bgp-fabric.html">FRR / iBGP Fabric</a>。</li>
 </ul>

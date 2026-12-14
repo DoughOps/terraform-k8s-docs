@@ -145,6 +145,15 @@
 
 <p>這個設計還依賴 ICMP redirect 被關閉。在共用 L2 上，kernel 發現「封包從某介面進來又從同一介面轉出，且對方與真正 next-hop 同網段」時，會送 ICMP Redirect，誘導對端抄捷徑繞過 tor。所以 tor 不送、所有節點也不接受，見下方 sysctl 一節。</p>
 
+<h3 id="node-ip-via-tor">節點 IP 也經過 tor</h3>
+<p><code>next-hop-self</code> 只管 BGP 學到的路由，也就是各節點的 PodCIDR。節點自己的真實 IP 屬於直連的 <code>10.10.0.0/24</code>，以前一律直接在 L2 上送。這讓 pod 與節點之間的連線變成不對稱：pod 連節點 IP 時去程直連，回程送往 pod 網段經 tor。底層 OpenStack 網路會丟掉這種連線，pod 連 apiserver、apiserver 呼叫 webhook 都因此逾時（<a href="troubleshooting.html#bug-76">Bug #76</a>）。</p>
+<div class="adr">
+  <p><strong>決策</strong>：<code>roles/fabric_routes</code> 在 bastion 與所有 k8s 節點上，對其他每台 fabric 主機各加一條 <code>/32 via tor</code>（netplan <code>/etc/netplan/91-fabric-via-tor.yaml</code>）。</p>
+  <p><strong>理由</strong>：<code>/32</code> 比直連的 <code>/24</code> 更精確，所以不論來源是主機還是 pod，k8s-net 上主機之間的流量都交給 tor，任何組合的去回程都經過 tor、都對稱。這也讓「tor 是唯一 L3 轉送點」從 pod 網段延伸到整個 fabric。tor 自己不加，它本來就是轉送點。<code>mgmt-net</code>（<code>192.168.200.0/24</code>）不受影響，維持直連。</p>
+  <p><strong>代價</strong>：所有主機之間的流量（包括 etcd peer、apiserver 到 kubelet）都多一跳，而且都經過 tor 這個單點。tor 原本就是 pod 流量與 apiserver 入口的單點，風險沒有新增種類，但流量變多了。</p>
+  <p><strong>注意</strong>：必須所有 fabric 主機同時套用。只有一邊有 <code>/32</code> 時，那兩台之間又會變成不對稱。</p>
+</div>
+
 <h3 id="ecmp">ECMP 設定</h3>
 <p>tor 有兩項與 ECMP 有關的設定，都只加在 tor，對應模板裡的 <code>%{ if role == "tor" }</code> 分支：</p>
 <ul>

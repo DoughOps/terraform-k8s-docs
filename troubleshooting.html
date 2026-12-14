@@ -985,6 +985,51 @@
     <li><strong>修法</strong>：繞過底層問題，並沒有修好它。Cilium 有專門對付這個情境的旗標 <code>enable-remote-node-masquerade</code>。文件寫明 BPF masquerade 預設跳過對 remote-node 與 kube-apiserver identity 的 SNAT，且不受 <code>ipv4NativeRoutingCIDR</code> 控制。在 <code>cilium-values.yaml.j2</code> 用 <code>extraConfig</code> 打開，把 pod 連節點真實 IP 的流量來源強制 SNAT 成節點自己的 IP，在 fabric 眼裡就和一直暢通的節點對節點流量相同。改 <code>extraConfig</code> 只會更新 ConfigMap，<code>helm upgrade</code> 的 <code>kubectl rollout status</code> 會回報成功但沒有重啟任何 pod，BPF 程式不會重新載入，必須手動 <code>kubectl -n cilium rollout restart daemonset/cilium</code>。</li>
     <li><strong>怎麼確認修好</strong>：改完並重啟 daemonset 後，<code>tcpdump</code> 看到 SYN 的來源位址變成節點 IP，三向交握成功，需要建立新連線的 pod 可以連上 apiserver，例如 <code>argocd-application-controller</code>。</li>
     <li><strong>相關</strong>：<a href="troubleshooting.html#bug-45">#45</a>、<a href="troubleshooting.html#bug-46">#46</a>。這是全專案唯一違背「pod 內部一律帶真實 IP，NAT 只在 tor 發生一次」的設定，取捨見 <a href="role-cilium.html#remote-node-masquerade">Role: cilium</a>，細節見 <a href="role-cilium.html#bug-47">Role: cilium</a>。</li>
+    <li><strong>更正（2026-12-14）</strong>：根因判斷有誤。丟包的條件不是「來源是 pod-CIDR」，而是「同一條連線的路徑不對稱」：pod 連節點 IP 時去程走直連網段，回程送往 pod 網段走 BGP 學到的 tor。用純主機流量刻意製造一邊直連、一邊經 tor 也會斷，兩邊都直連或兩邊都經 tor 則正常。masquerade 有效，是因為它把去回程都變成節點 IP 之間的直連。現在的做法與驗證見 <a href="#bug-76">#76</a>，masquerade 已移除。</li>
+  </ul>
+</section>
+
+<section class="bug" id="bug-75">
+  <h4>#75 · 所有 *.dough-ops.com 服務 502：ingress 憑證過期沒續期</h4>
+  <ul>
+    <li><strong>症狀</strong>：通過 Cloudflare Access 之後，叢集內每個服務都回 502。cloudflared 的 log 是 <code>tls: failed to verify certificate: x509: certificate has expired</code>，目標是 <code>istio-ingressgateway</code>:443。但 <code>kubectl get certificate</code> 依然顯示 <code>Ready=True</code>、「has not expired」。</li>
+    <li><strong>根因</strong>：apiserver 呼叫 <code>cert-manager-webhook</code> pod 的連線路徑不對稱：master 送往 pod 網段經 tor，pod 回給 master 真實 IP 卻是直連，底層網路把這種連線丟掉（見 <a href="#bug-76">#76</a>）。webhook 是 <code>failurePolicy: Fail</code>，連不上時 CertificateRequest 建不起來，憑證就不會續期。</li>
+    <li><strong>修法</strong>：一開始讓 webhook 跑 <code>hostNetwork</code> 暫時繞過，已經還原。最終做法是 <a href="#bug-76">#76</a> 的「fabric 主機之間一律經 tor」，webhook 回到 pod 網路就能正常運作。另外 <code>kubernetes.core</code> 新版把 helm 模組的 <code>wait_timeout</code> 改名為 <code>timeout</code>，所有 helm role 一併改掉，否則 playbook 跑不起來。</li>
+    <li><strong>怎麼確認修好</strong>：<code>cert-manager</code> 的 log 不再出現 <code>failed calling webhook</code>，自動產生新的 CertificateRequest，Certificate 的 <code>notAfter</code> 往後推；cloudflared 不再有 x509 錯誤。</li>
+    <li><strong>相關</strong>：同一條路徑的 istiod webhook 在 <a href="#bug-76">#76</a> 一起修好。Certificate 的 <code>Ready=True</code> 不代表 cert-manager 有在動，要看 <code>notAfter</code> 和 controller log。憑證效期後來拉到 15 年，見 <a href="#bug-77">#77</a>。</li>
+  </ul>
+</section>
+
+<section class="bug" id="bug-76">
+  <h4>#76 · pod 與節點之間的連線逾時：底層網路丟掉路徑不對稱的連線</h4>
+  <ul>
+    <li><strong>症狀</strong>：istiod 的 validation 與 sidecar injection webhook 逾時，apiserver 報 <code>failed calling webhook ... context deadline exceeded</code>；這兩個 webhook 都是 <code>failurePolicy: Fail</code>，Istio 資源改不了，開了 injection 的 namespace 也建不了 pod。和 <a href="#bug-47">#47</a>（pod 連 apiserver 逾時）、<a href="#bug-75">#75</a>（cert-manager webhook 逾時）是同一個原因。</li>
+    <li><strong>根因</strong>：底層 OpenStack 網路會丟掉路徑不對稱的 TCP 連線，也就是一個方向在 k8s-net 上直接送給對方、另一個方向經 tor 轉送。對照實驗只用 ap-0003 與 ms-0001 的主機流量，不經過 pod 也不經過 Cilium：兩邊都直連、兩邊都經 tor 都正常；只要其中一個方向改經 tor，連線就完全建不起來。tor 本身沒有 conntrack、沒有防火牆規則，介面也沒有掉包計數，所有 fabric port 也都關了 port security，所以丟包發生在看不到的底層。症狀是握手與小封包偶爾過得去、後續資料被丟，像是有狀態的連線追蹤，但無法證實。<br>
+    這個叢集的路由剛好會製造這種連線：pod 網段由 BGP 學到、next-hop 一律是 tor（<code>next-hop-self</code>），節點 IP 卻是直連網段。所以 pod 連節點 IP（去程直連、回程經 tor），或節點連 pod 再收到回應（去程經 tor、回程直連），一定不對稱。</li>
+    <li><strong>修法</strong>：新增 <code>roles/fabric_routes</code>（<code>playbooks/fabric-routes.yml</code>，在 <code>bastion.yml</code> 裡排在 nfs-server 之後），讓 bastion 與所有 k8s 節點對其他每台 fabric 主機都有一條 <code>/32 via tor</code>。它比直連的 <code>/24</code> 更精確，不論來源是主機還是 pod，k8s-net 上主機對主機的流量都經 tor，所有組合都對稱，也符合「tor 是唯一 L3 轉送點」的原則。<code>mgmt-net</code> 維持直連。Cilium 回到預設值，不再需要 <code>enable-remote-node-masquerade</code>；cert-manager webhook 的 <code>hostNetwork</code> 也還原了。</li>
+    <li><strong>切換時要全部同時套用</strong>：只有一台套用時，它和其他主機之間就會變成一邊經 tor、一邊直連，etcd、kubelet 等連線會斷。這次是先在所有主機寫好檔案，再約定同一秒執行 <code>netplan apply</code>，9 台主機在 0.4 秒內切換完成。role 本身也只寫檔、由 handler 套用，不要用 <code>serial</code> 逐台跑。</li>
+    <li><strong>踩過的坑</strong>：中間版本只把「pod 來源送往節點」的流量用 policy routing 改走 tor，卻沒關 masquerade。masquerade 後來源變成節點 IP，master 回程送往節點 IP 又走直連，再度不對稱，所有 pod 連 apiserver 都斷了約 35 分鐘。當時誤以為是大封包的問題，其實是不對稱。也試過用 <code>ip rule</code> 的 <code>sport</code> 只分流回應封包，Cilium 是 BPF host routing，查路由時不帶 port，行不通。</li>
+    <li><strong>怎麼確認修好</strong>：<code>ip route get 10.10.0.21</code>（在 ms-0001 上）回 <code>via 10.10.0.10</code>，送往 <code>192.168.200.x</code> 仍是直連；tor 上 <code>tcpdump</code> 看得到 master 之間 etcd 2380 的流量；etcd 三台 healthy；每個節點上的 pod 連 <code>https://172.18.0.1/version</code> 回 200；各節點對 istiod 15017 都連得上；cert-manager webhook 跑在 pod 網路上能通過 dry-run；pod 抓 node-exporter、連 bastion 的 Vault 與 Keycloak、Grafana 寫 NFS 都正常；<code>playbooks/k8s/smoke-test.yml</code> 通過。</li>
+    <li><strong>相關</strong>：<a href="#bug-47">#47</a>、<a href="#bug-75">#75</a>、<a href="bgp-fabric.html#node-ip-via-tor">FRR / iBGP Fabric：節點 IP 也經 tor</a>。</li>
+  </ul>
+</section>
+
+<section class="bug" id="bug-77">
+  <h4>#77 · 憑證效期一律拉長，Hubble 換 CA 時 relay 報 unknown authority</h4>
+  <ul>
+    <li><strong>背景</strong>：<a href="#bug-75">#75</a> 是 90 天的憑證續期失敗沒人發現造成的。盤點叢集內所有憑證後，能調的都改成 20 年，有上限的改成上限。各項現況：
+      <ul>
+        <li>kubeadm（CA 與 apiserver、etcd、各 kubeconfig）：<code>roles/kubeadm_init</code> 改用設定檔 init，<code>caCertificateValidityPeriod</code>／<code>certificateValidityPeriod</code> 都是 <code>kubeadm_cert_validity</code>（175200h，20 年），controller-manager 的 <code>cluster-signing-duration</code> 也一樣，kubelet client 憑證之後自動輪替時就會拿到長效期。既有叢集的 CA 是 init 時建的，到 2036-08-03，改不動；葉憑證用 <code>playbooks/k8s/kubeadm-cert-validity.yml</code> 逐台 renew 到 CA 到期日為止。</li>
+        <li>Cloudflare Origin 憑證：5475 天（15 年），是 Origin CA 的上限，origin-ca-issuer 只接受 7／30／90／365／730／1095／5475 天。</li>
+        <li>Cilium CA 與 Hubble mTLS：7300 天（20 年）。</li>
+        <li>Istio 自簽 CA：新建叢集 20 年（<code>CITADEL_SELF_SIGNED_CA_CERT_TTL</code>）。既有 CA 到 2036，它是整個 mesh mTLS 的根，換掉會打斷所有 sidecar 連線，所以不動。workload 憑證 24 小時自動輪替，刻意不改。</li>
+        <li>沒動的：cert-manager webhook 自己的 CA（1 年，cert-manager 自動輪替，沒有設定可調）、kube-prometheus-stack admission（已經是 100 年）、kubelet 自簽的 serving 憑證（apiserver 不驗它）、Cloudflare Access 的 SSH 短效憑證（刻意短效）。</li>
+      </ul>
+    </li>
+    <li><strong>症狀</strong>：刪掉 <code>cilium/cilium-ca</code> 讓 chart 用新效期重產 CA 之後，Hubble UI 變空白，relay log 出現 <code>x509: certificate signed by unknown authority</code>。</li>
+    <li><strong>根因</strong>：cilium chart 的 <code>method: helm</code> 對 CA 和葉憑證都用 <code>lookup</code> 沿用叢集裡已存在的 secret。只刪 CA 的話，CA 換成新的，<code>hubble-server-certs</code>、<code>hubble-relay-client-certs</code> 卻還是舊 CA 簽的，relay 用新 CA 驗 agent 的舊憑證就驗不過。</li>
+    <li><strong>修法</strong>：三個 secret 一起刪，再強制做一次 helm upgrade（values 沒變時 <code>cilium.yml</code> 的 helm task 不會真的 upgrade，要在 bastion 上用 <code>helm upgrade --reuse-values</code> 或帶原本的 values），最後 <code>kubectl -n cilium rollout restart deploy/hubble-relay</code>。agent 會自己重新載入新的 server 憑證，不用重啟。</li>
+    <li><strong>怎麼確認修好</strong>：三個 secret 的 <code>notAfter</code> 都是 2046 年；relay log 對 8 個 peer 都是 <code>Connected</code>；Hubble UI 回 200。</li>
   </ul>
 </section>
 

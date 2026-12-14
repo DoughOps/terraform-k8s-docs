@@ -98,7 +98,7 @@
 </div>
 
 <h3 id="prerequisites">開始前要準備的東西</h3>
-<p>團隊共用的資源都已經就緒。你只需要裝好本機工具，並備妥自己的 <code>.env</code> 和 <code>clouds.yaml</code>。</p>
+<p>團隊共用的資源都已經就緒。你只需要裝好本機工具，並備妥自己的 <code>.env</code>。<code>openstack/clouds.yaml</code> 已在版控裡，不用自己下載。</p>
 
 <h4 id="prereq-tools">本機工具</h4>
 <div class="table-wrap">
@@ -118,8 +118,7 @@
   <table>
     <thead><tr><th>項目</th><th>在哪裡取得</th><th>約需時間</th><th>用在哪</th></tr></thead>
     <tbody>
-      <tr><td><code>.env</code></td><td>向團隊取得共用的 <code>ANSIBLE_VAULT_PASSWORD</code> 與 <code>CLOUDFLARE_API_TOKEN</code></td><td>約 5 分鐘</td><td>解密金鑰與 <code>secrets.yml</code>，以及所有 wrapper 腳本</td></tr>
-      <tr><td><code>clouds.yaml</code></td><td>OpenStack Horizon：API Access → 下載 clouds.yaml，放到 <code>openstack/</code></td><td>約 5 分鐘</td><td>Step 3 的 Terraform provider</td></tr>
+      <tr><td><code>.env</code></td><td>向團隊取得共用的 <code>ANSIBLE_VAULT_PASSWORD</code>、<code>CLOUDFLARE_API_TOKEN</code> 與 OpenStack 密碼 <code>OS_PASSWORD</code></td><td>約 5 分鐘</td><td>解密金鑰與 <code>secrets.yml</code>、Step 3 的 Terraform provider，以及所有 wrapper 腳本</td></tr>
       <tr><td>S3 state 憑證</td><td>呼叫 Keystone 的 <code>OS-EC2</code> credentials API，寫進 <code>.env</code></td><td>約 10 分鐘</td><td>兩份 Terraform state 與所有 wrapper 腳本。state 存放位置見 <a href="infrastructure.html#state-backend">Terraform state backend</a></td></tr>
     </tbody>
   </table>
@@ -165,19 +164,18 @@
 AWS_ACCESS_KEY_ID=&lt;Keystone OS-EC2 簽發&gt;
 AWS_SECRET_ACCESS_KEY=&lt;Keystone OS-EC2 簽發&gt;
 CLOUDFLARE_API_TOKEN=&lt;團隊共用&gt;
-OS_PASSWORD=&lt;可選，覆蓋 clouds.yaml 的 password&gt;</span></pre>
+OS_PASSWORD="&lt;團隊共用的 OpenStack 密碼&gt;"</span></pre>
 </div>
 
 <h4 id="prereq-clouds"><code>clouds.yaml</code></h4>
-<p><code>openstack/main.tf</code> 的 <code>provider "openstack"</code> 以 <code>cloud = "openstack"</code> 讀標準 OpenStack SDK 的 <code>clouds.yaml</code>，檔案放在 <code>openstack/</code>，已被 gitignore。頂層的 cloud 名稱必須是 <code>openstack</code>，否則要改檔案裡的 key，或改 <code>main.tf</code> 的 <code>cloud</code> 值。</p>
+<p><code>openstack/main.tf</code> 的 <code>provider "openstack"</code> 以 <code>cloud = "openstack"</code> 讀 <code>openstack/clouds.yaml</code>。這份檔案進版控，但刻意不放 <code>password</code>：provider 的 password 預設讀環境變數 <code>OS_PASSWORD</code>，<code>scripts/build.sh</code> 與 <code>scripts/teardown.sh</code> 會從 <code>.env</code> 讀出來 export，<code>.env</code> 沒有這個值就直接停下。自己在 <code>openstack/</code> 手動跑 <code>terraform plan</code> 之類的指令時，要先 export <code>OS_PASSWORD</code>，跟 S3 憑證一樣。不要把密碼加回 <code>clouds.yaml</code> 再 commit。</p>
 <div class="term">
-  <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">openstack/clouds.yaml（結構示意）</span></div>
+  <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">openstack/clouds.yaml（已進版控，沒有 password）</span></div>
   <pre><span class="out">clouds:
   openstack:
     auth:
       auth_url: https://&lt;your-openstack&gt;:5000
       username: &lt;you&gt;
-      password: &lt;your-password&gt;
       project_id: &lt;project-id&gt;
       project_name: &lt;project-name&gt;
       user_domain_name: Default

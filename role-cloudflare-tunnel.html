@@ -234,9 +234,40 @@ spec:
 4. 用 stat 檢查 systemd unit 存不存在
 5. cloudflared service install &lt;token&gt;（只在第一次跑，no_log）
 6. 把目前的 token 寫進 /etc/cloudflared/token（每次跑，變了才 notify 重啟）
-7. 確保 systemd service started + enabled</span></pre>
+7. 確保 systemd service started + enabled
+8. 短效憑證：寫 CA 公鑰、裝 principals 腳本、寫 sshd drop-in、reload sshd
+   （bastion_ssh_ca_public_key 是空字串時整段跳過）
+9. 帳號同步：裝同步腳本、token 檔、systemd timer，立刻跑一次
+   （bastion_access_users_api_token 是 REPLACE_ME 時整段跳過）</span></pre>
 </div>
 <p>apt 簽章金鑰從 <code>https://pkg.cloudflare.com/cloudflare-main.gpg</code> 下載。Cloudflare 在 2026 年輪替過簽章金鑰，網路上流傳的舊版安裝指令已經失效。</p>
+
+<h4 id="bastion-ssh-cert">短效憑證登入</h4>
+<p><code>bastion-ssh</code> 這個 Access app 開了短效憑證（<code>cloudflare/access.tf</code> 的 <code>cloudflare_zero_trust_access_short_lived_certificate.bastion_ssh</code>）。通過 Access policy 的人，也就是 <code>doughops</code> GitHub org 的成員，會拿到一張 Cloudflare 簽發的 SSH 憑證，不用私鑰就能登入 bastion。原本的私鑰登入照常可用。</p>
+<p>憑證的 principal 一律是 email 的 <code>@</code> 前綴。登入方式有兩種，帳號名稱的規則不同：</p>
+<ul>
+  <li><strong>網頁版終端機（<code>https://ssh.dough-ops.com/</code>）</strong>：Cloudflare 固定拿 email 前綴當帳號名稱，畫面上輸入的名稱會被忽略。這是 Cloudflare 的設計，官方文件要求 email 前綴等於伺服器上的帳號名稱。bastion 因此會幫每個人建一個 <code>ubuntu</code> 的別名帳號，見下方說明。</li>
+  <li><strong>命令列（<code>cloudflared</code>）</strong>：可以自己指定帳號，任何 org 成員都能直接登入 <code>ubuntu</code>。設定用 <code>cloudflared access ssh-config --hostname ssh.dough-ops.com --short-lived-cert</code> 產生，貼進 <code>~/.ssh/config</code> 後用 <code>ssh ubuntu@ssh.dough-ops.com</code>。</li>
+</ul>
+
+<h5>帳號自動同步</h5>
+<p>sshd 會在驗憑證之前先查帳號存不存在，所以別名帳號要事先建好。<code>cloudflare-access-user-sync</code> 由 systemd timer 每分鐘執行一次：呼叫 Cloudflare API 列出通過 Access 驗證過的使用者，幫每個 email 前綴建一個別名帳號。別名跟 <code>ubuntu</code> 同 uid、同家目錄、同附加群組（sudo、docker 都照常可用），登入後環境完全一樣，sshd 的 log 會記下實際登入的名稱。</p>
+<ul>
+  <li><strong>新成員第一次登入</strong>：通過 GitHub 驗證後才會出現在 Cloudflare 的名單上，要等下一次同步（最多約一分鐘），重新整理就能登入。</li>
+  <li><strong>只建不刪</strong>：退出 org 的人過不了 Access、拿不到憑證，留著的帳號沒有私鑰也登不進去。</li>
+  <li><strong>不動既有帳號</strong>：email 前綴撞到已存在的帳號（例如 <code>root</code>）或不是合法帳號名稱時跳過，記在 journal。</li>
+  <li><strong>API token</strong>：<code>cloudflare/api_token.tf</code> 建的 <code>bastion_access_users_api_token</code>，只有 Access: Users Read，存在 bastion 的 <code>/etc/cloudflare-access-user-sync/env</code>（root 0600）。Cloudflare API 每個使用者每 5 分鐘上限 1,200 次，同步每分鐘 1 次；收到 429 就跳過這一輪。</li>
+  <li><strong>查狀態</strong>：<code>journalctl -u cloudflare-access-user-sync</code>；目前的別名清單在 <code>/etc/ssh/cloudflare-access-aliases</code>。</li>
+</ul>
+
+<h5>sshd 怎麼判斷可以登入哪個帳號</h5>
+<p>sshd 用 <code>AuthorizedPrincipalsCommand</code>，交給 <code>/usr/local/sbin/cloudflare-access-principals</code> 判斷。sshd 先驗過憑證確實是這把 CA 簽的才會呼叫它，而這把 CA 只會簽給通過這個 app 的人。</p>
+<ul>
+  <li><strong>共用帳號</strong>（<code>bastion_ssh_cert_login_users</code>，目前是 <code>ubuntu</code>）：接受憑證裡的任何 principal，給命令列登入用。</li>
+  <li><strong>別名帳號</strong>：principal 必須等於帳號名稱，alice 的憑證登不進 bob 的別名，log 裡的名稱才對得上人。</li>
+  <li><strong>其他帳號</strong>：憑證登入一律拒絕。</li>
+</ul>
+<p>CA 公鑰、token 與 account ID 的來源：<code>cloudflare/</code> 套用之後，跑 <code>scripts/sync-cloudflare-secrets.sh</code> 寫進 <code>main.yml</code> 與 <code>secrets.yml</code>，再跑這個 role。<code>bastion_access_users_api_token</code> 還是 <code>REPLACE_ME</code> 時，帳號同步整段跳過。</p>
 
 <h3 id="known-limits">已知限制與 workaround</h3>
 <ul>

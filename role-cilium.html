@@ -183,9 +183,9 @@
         <td>觀測 eBPF 資料平面實際看到的流量。relay 聚合各節點 agent 的資料，ui 才是對外的網頁介面。對外掛載見 <a href="#hubble">Hubble UI</a>。</td>
       </tr>
       <tr>
-        <td class="mono">extraConfig.enable-remote-node-masquerade</td>
-        <td><code>"true"</code></td>
-        <td>繞過底層 fabric 問題的 workaround，見 <a href="#remote-node-masquerade">remote-node-masquerade</a>。</td>
+        <td class="mono">hubble.tls.auto.certValidityDuration／tls.ca.certValidityDuration</td>
+        <td><code>7300</code>（天）</td>
+        <td>Hubble mTLS 憑證與 Cilium CA 拉到 20 年。<code>method: helm</code> 沒有自動續期，預設 365 天一到 relay 就連不上 agent。既有叢集怎麼套用見 <a href="troubleshooting.html#bug-77">Bug #77</a>。</td>
       </tr>
     </tbody>
   </table>
@@ -242,7 +242,9 @@ vtysh -c "configure terminal" \
 <p>這個 playbook 用 <code>import_role</code> 搭配 <code>tasks_from: hubble_expose</code>。<code>tasks_from</code> 只在 task 層級的 <code>import_role</code>／<code>include_role</code> 生效。寫在 play 層級的 <code>roles:</code> 清單會被忽略，結果是整個 <code>main.yml</code> 被重跑一次，包含 helm 安裝和 <code>bgp_announce</code>。</p>
 
 <h3 id="limits">已知限制與 workaround</h3>
-<p>目前唯一偏離「pod 內部一律帶真實 IP」設計的地方，是 <code>enable-remote-node-masquerade</code>。</p>
+<div class="callout callout-warn">
+  <p><strong>2026-12-14 起，這段 workaround 已經拿掉，而且當初的根因判斷是錯的。</strong>真正的原因是底層網路會丟掉路徑不對稱的連線：pod 連節點 IP 時去程直連、回程（送往 pod 網段）經 tor。masquerade 把去回程都變成節點 IP 之間的直連，等於讓路徑恢復對稱，所以看起來有效。現在改由 <code>roles/fabric_routes</code> 讓所有 fabric 主機之間的流量都經過 tor，Cilium 回到預設值，不再設 <code>extraConfig</code>。完整經過見 <a href="troubleshooting.html#bug-76">Bug #76</a>。下面保留當初的決策與排查紀錄，供對照。</p>
+</div>
 
 <h4 id="remote-node-masquerade">remote-node-masquerade</h4>
 <div class="callout callout-danger">
@@ -282,7 +284,7 @@ vtysh -c "configure terminal" \
 <div class="term">
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">roles/cilium/templates/cilium-values.yaml.j2</span></div>
   <pre><span class="out">extraConfig:
-  enable-remote-node-masquerade: "true"</span></pre>
+  enable-remote-node-masquerade: "true"   # 已移除，僅供對照</span></pre>
 </div>
 
 <div class="callout callout-warn">
@@ -392,8 +394,8 @@ not 10.10.0.10</span></pre>
   <h4>#47 · pod → 節點真實 IP 的新連線逾時</h4>
   <ul>
     <li><strong>症狀</strong>：pod 對 apiserver 的全新連線逾時，已經跑很久的 pod 不受影響。</li>
-    <li><strong>根因</strong>：底層 OpenStack fabric 丟棄 pod-CIDR 來源的封包，詳見 <a href="#remote-node-masquerade">remote-node-masquerade</a>。</li>
-    <li><strong>修法</strong>：打開 <code>enable-remote-node-masquerade</code>，這是 workaround。</li>
+    <li><strong>根因</strong>：當初判斷為「底層 fabric 丟棄 pod-CIDR 來源的封包」，後來證實是路徑不對稱（去程直連、回程經 tor），見 <a href="troubleshooting.html#bug-76">Bug #76</a>。</li>
+    <li><strong>修法</strong>：當初打開 <code>enable-remote-node-masquerade</code> 繞過。真正原因是路徑不對稱，現在改成所有 fabric 主機之間都經 tor，masquerade 已移除，見 <a href="troubleshooting.html#bug-76">Bug #76</a>。</li>
     <li><strong>怎麼確認修好</strong>：<code>tcpdump</code> 看到 SYN 來源位址變成節點 IP，三向交握成功。</li>
     <li><strong>相關</strong>：<a href="troubleshooting.html#bug-47">Bug #47</a></li>
   </ul>
