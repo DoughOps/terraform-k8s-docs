@@ -112,12 +112,12 @@
   <div class="card">
     <div class="card-icon">🖥️</div>
     <h4>VM 全部砍掉，Cloudflare 留著</h4>
-    <p>只做 Step 1 和 Step 2。之後重建從<a href="getting-started.html#step-2">建置的 Step 2</a> 開始，建置的 Step 4 與 Step 5 不必重做，因為 <code>secrets.yml</code> 與 <code>main.yml</code> 裡的 Cloudflare 值仍然有效。</p>
+    <p>平常拆裝環境走這條，<code>make teardown</code> 做的就是這個，不需要 Cloudflare token。只做 Step 1 和 Step 2。之後重建從<a href="getting-started.html#step-2">建置的 Step 2</a> 開始，建置的 Step 4 與 Step 5 不必重做，因為 <code>secrets.yml</code> 與 <code>main.yml</code> 裡的 Cloudflare 值仍然有效。</p>
   </div>
   <div class="card">
     <div class="card-icon">🧨</div>
     <h4>整個 lab 收掉，什麼都不留</h4>
-    <p>Step 1 到 Step 6 從頭做到尾：兩份 <code>terraform destroy</code>，手動清 Cloudflare 側不受 Terraform 管理的殘留，再決定要不要連本機的 vault 密碼與密鑰一起清掉。</p>
+    <p>只有 Cloudflare 帳號擁有者能做（Step 3 需要 <code>CLOUDFLARE_API_TOKEN</code>）。Step 1 到 Step 6 從頭做到尾：兩份 <code>terraform destroy</code>，手動清 Cloudflare 側不受 Terraform 管理的殘留，再決定要不要連本機的 vault 密碼與密鑰一起清掉。</p>
   </div>
 </div>
 
@@ -203,7 +203,8 @@
 </div>
 <p><strong>預期結果</strong>：<code>.ssh/</code> 目錄不存在。<strong>失敗時看哪裡</strong>：下次執行 <code>scripts/ansible.sh</code> 時解密失敗，檢查 <code>.env</code> 的 <code>ANSIBLE_VAULT_PASSWORD</code>，見<a href="ansible-framework.html#secrets">密鑰管理</a>。</p>
 
-<h3 id="step-3">Step 3 · 拆 Cloudflare 資源</h3>
+<h3 id="step-3">Step 3 · 拆 Cloudflare 資源（僅帳號擁有者）</h3>
+<p>只有整個 lab 要收掉時才做。拆了之後，下次重建 Cloudflare 會產生全新的 tunnel token、OIDC client 與 secret，要重做建置的 Step 4、Step 5 並重跑相關 playbook。</p>
 <div class="term">
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">cloudflare/ 目錄</span></div>
   <pre><span class="prompt">$</span> <span class="cmd">set -a; . ../.env; set +a</span>
@@ -263,13 +264,13 @@
 <p><strong>失敗時看哪裡</strong>：有殘留的資源，回到對應 state 目錄重跑 <code>terraform plan -destroy</code> 看是否還在管理，或到 dashboard 手動刪除。</p>
 
 <h3 id="make-teardown">一鍵拆除</h3>
-<p><code>make teardown</code> 把情境 A 串成一條指令，也是這支腳本唯一支援的路徑。</p>
+<p><code>make teardown</code> 把「VM 全部砍掉，Cloudflare 留著」搭配情境 A（保留資料碟）串成一條指令，也是這支腳本唯一支援的路徑。它不需要 <code>CLOUDFLARE_API_TOKEN</code>。</p>
 <div class="term">
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">repo 根目錄</span></div>
   <pre><span class="prompt">$</span> <span class="cmd">make teardown</span></pre>
 </div>
-<p>它依序做：記下兩顆資料碟的 ID 並存到 <code>openstack/.data-volume-ids.json</code>，把它們從 state 移除，<code>terraform destroy</code> OpenStack，再 <code>terraform destroy</code> Cloudflare。兩次 destroy 都不帶 <code>-auto-approve</code>，仍要輸入 <code>yes</code>。<strong>預期結果</strong>：結尾印出完成訊息，並提醒 <code>cloudflare_zero_trust_organization</code> 卡住是預期行為。</p>
-<p><strong>失敗時看哪裡</strong>：找不到 <code>.env</code> 的 <code>CLOUDFLARE_API_TOKEN</code> 時，腳本在 OpenStack 拆完之後停止，補上 token 重跑即可，OpenStack 那段會偵測到資料碟已不在 state 而略過。這條路徑只保留資料碟，Step 4、Step 5 仍要自己判斷。</p>
+<p>它依序做：記下兩顆資料碟的 ID 並存到 <code>openstack/.data-volume-ids.json</code>，把它們從 state 移除，<code>terraform destroy</code> OpenStack。Cloudflare 資源刻意不拆，下次 <code>make build</code> 直接沿用。destroy 不帶 <code>-auto-approve</code>，仍要輸入 <code>yes</code>。<strong>預期結果</strong>：結尾印出完成訊息，提醒 Cloudflare 資源保留不動。</p>
+<p><strong>失敗時看哪裡</strong>：中途失敗可以直接重跑，OpenStack 那段會偵測到資料碟已不在 state 而略過。這條路徑只保留資料碟，Step 4、Step 5 仍要自己判斷。</p>
 
 <h3 id="rebuild">拆完之後想重建</h3>
 <ul>

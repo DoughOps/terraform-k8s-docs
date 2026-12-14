@@ -94,7 +94,7 @@
 <p class="lede">這頁是重建整套環境的完整步驟：10 台 OpenStack VM、BGP fabric、Kubernetes、Cilium、Istio、Cloudflare Tunnel 與周邊服務。適合需要重建環境的團隊成員。個人設定約需 20 分鐘，建置本身約需 1.5 到 2.5 小時，其中大部分是等待。時間都是估計值，視 OpenStack 與網路速度而定。</p>
 
 <div class="callout callout-tip">
-  <p><strong>整條路徑分四段</strong>：第一段用 Terraform 建 OpenStack 的 VM 與網路。第二段用 <code>cloudflare/</code> 的 Terraform 建 DNS、Tunnel 與 Access。第三段把第二段的輸出填進 ansible 變數。第四段由 <code>scripts/ansible.sh</code> 觸發 bastion 上 Docker 裡的 Ansible，依序裝好 Kubernetes 與所有周邊。筆電只直接執行 Terraform 與 <code>scripts/ansible.sh</code>，不需要裝 Ansible、kubectl、helm。</p>
+  <p><strong>整條路徑分四段</strong>：第一段用 Terraform 建 OpenStack 的 VM 與網路。第二段用 <code>cloudflare/</code> 的 Terraform 建 DNS、Tunnel 與 Access，這段只有 Cloudflare 帳號擁有者需要做，而且只在第一次或要改 Cloudflare 設定時才做，之後拆掉重建環境都沿用同一批資源。第三段把第二段的輸出填進 ansible 變數。第四段由 <code>scripts/ansible.sh</code> 觸發 bastion 上 Docker 裡的 Ansible，依序裝好 Kubernetes 與所有周邊。筆電只直接執行 Terraform 與 <code>scripts/ansible.sh</code>，不需要裝 Ansible、kubectl、helm。</p>
 </div>
 
 <h3 id="prerequisites">開始前要準備的東西</h3>
@@ -118,7 +118,7 @@
   <table>
     <thead><tr><th>項目</th><th>在哪裡取得</th><th>約需時間</th><th>用在哪</th></tr></thead>
     <tbody>
-      <tr><td><code>.env</code></td><td>向團隊取得共用的 <code>ANSIBLE_VAULT_PASSWORD</code>、<code>CLOUDFLARE_API_TOKEN</code> 與 OpenStack 密碼 <code>OS_PASSWORD</code></td><td>約 5 分鐘</td><td>解密金鑰與 <code>secrets.yml</code>、Step 3 的 Terraform provider，以及所有 wrapper 腳本</td></tr>
+      <tr><td><code>.env</code></td><td>向團隊取得共用的 <code>ANSIBLE_VAULT_PASSWORD</code>、S3 憑證與 OpenStack 密碼 <code>OS_PASSWORD</code>。<code>CLOUDFLARE_API_TOKEN</code> 不發給團隊，只有 Cloudflare 帳號擁有者自己放</td><td>約 5 分鐘</td><td>解密金鑰與 <code>secrets.yml</code>、Step 3 的 Terraform provider，以及所有 wrapper 腳本</td></tr>
       <tr><td>S3 state 憑證</td><td>呼叫 Keystone 的 <code>OS-EC2</code> credentials API，寫進 <code>.env</code></td><td>約 10 分鐘</td><td>兩份 Terraform state 與所有 wrapper 腳本。state 存放位置見 <a href="infrastructure.html#state-backend">Terraform state backend</a></td></tr>
     </tbody>
   </table>
@@ -133,7 +133,7 @@
       <tr><td>SSH key</td><td><code>ansible/files/ssh/id_ed25519</code>（加密）、<code>ansible/files/ssh/id_ed25519.pub</code></td><td>換 key 時，見<a href="ansible-framework.html#rotate-key">更換 SSH key</a></td></tr>
       <tr><td>vault 密碼</td><td><code>.env</code> 的 <code>ANSIBLE_VAULT_PASSWORD</code></td><td>換密碼時，要重新加密私鑰與 <code>secrets.yml</code></td></tr>
       <tr><td>Cloudflare zone 與 GitHub Identity Provider</td><td>Cloudflare 帳號，ID 記錄在 <code>cloudflare/terraform.tfvars</code></td><td>見 <a href="cloudflare-manual-setup.html#manual-once">Cloudflare 手動項目</a></td></tr>
-      <tr><td>Cloudflare API token</td><td><code>.env</code> 的 <code>CLOUDFLARE_API_TOKEN</code></td><td>token 輪替時，權限見下表</td></tr>
+      <tr><td>Cloudflare API token（僅帳號擁有者）</td><td>擁有者自己 <code>.env</code> 的 <code>CLOUDFLARE_API_TOKEN</code></td><td>token 輪替時，權限見下表。拆裝環境用不到</td></tr>
       <tr><td>GitHub App</td><td><code>secrets.yml</code> 的 <code>github_app_id</code>、<code>github_app_installation_id</code>、<code>github_app_private_key</code></td><td>重新建立時，逐欄位步驟見<a href="role-github-runner.html#github-app">建立 GitHub App</a></td></tr>
       <tr><td>GitHub fine-grained PAT</td><td><code>secrets.yml</code> 的 <code>github_cd_clone_pat</code></td><td>到期時。權限與範圍見 <code>secrets.yml.example</code> 的註解</td></tr>
       <tr><td>GitLab group access token</td><td><code>secrets.yml</code> 的 <code>argocd_gitlab_repo_token</code></td><td>到期或 GitLab 資料重建時，見 <a href="#step-8">Step 8</a></td></tr>
@@ -141,7 +141,7 @@
   </table>
 </div>
 
-<p>Cloudflare API token 的權限如下，輪替時照這份建立。</p>
+<p>Cloudflare API token 的權限如下，輪替時照這份建立。這顆 token 能改 Access、Tunnel、DNS，還能建立其他 API token，權限等同管理整個 Cloudflare 設定，所以只留在帳號擁有者手上。團隊成員拆裝環境不需要它：Cloudflare 上的資源只指向固定的服務名稱、bastion 的固定 fabric IP 與各服務網址，跟 OpenStack 和叢集沒有耦合，重建後 cloudflared 靠 <code>secrets.yml</code> 裡的 tunnel token 接回同一條 Tunnel，各服務的 OIDC client 也沿用原本的值，不用重新註冊。</p>
 <div class="table-wrap">
   <table>
     <thead><tr><th>Permission</th><th>Scope</th></tr></thead>
@@ -163,7 +163,7 @@
   <pre><span class="out">ANSIBLE_VAULT_PASSWORD="&lt;團隊共用&gt;"
 AWS_ACCESS_KEY_ID=&lt;Keystone OS-EC2 簽發&gt;
 AWS_SECRET_ACCESS_KEY=&lt;Keystone OS-EC2 簽發&gt;
-CLOUDFLARE_API_TOKEN=&lt;團隊共用&gt;
+CLOUDFLARE_API_TOKEN=&lt;選填，只有 Cloudflare 帳號擁有者需要&gt;
 OS_PASSWORD="&lt;團隊共用的 OpenStack 密碼&gt;"</span></pre>
 </div>
 
@@ -223,7 +223,8 @@ Body:   {"tenant_id": "&lt;project_id&gt;"}</span>
 <p><strong>預期結果</strong>：<code>terraform apply</code> 需要輸入 <code>yes</code> 確認，約 5 到 10 分鐘完成。建出 <code>k8s-net</code> 與 <code>mgmt-net</code>、10 台 VM、bastion 的 Floating IP。<code>terraform output bastion_floating_ip</code> 印出一個 IP，這是唯一的 SSH 入口，後面的腳本都會動態讀取它。</p>
 <p><strong>失敗時看哪裡</strong>：bastion 加資料碟時的 400 錯誤與 volume boot 問題見 <a href="troubleshooting.html#bug-31">Bug #31</a>、<a href="troubleshooting.html#bug-32">#32</a>、<a href="troubleshooting.html#bug-33">#33</a>。資源設計與資料碟保護見 <a href="infrastructure.html#data-volumes">資料碟與 prevent_destroy</a>。如果上次是用 <code>make teardown</code> 拆的，資料碟要先 import 回來，見<a href="teardown.html">全部拆除</a>。</p>
 
-<h3 id="step-4">Step 4 · 建 Cloudflare 資源</h3>
+<h3 id="step-4">Step 4 · 建 Cloudflare 資源（僅帳號擁有者，第一次）</h3>
+<p>Cloudflare 資源已經建好時（平常的情況）跳過這步，直接做 Step 5。拆掉重建 OpenStack 與叢集不會動到這些資源。</p>
 <p><code>cloudflare/</code> 是獨立的 Terraform module，state 也獨立，和 OpenStack 互不影響。<code>cloudflare/terraform.tfvars</code> 已進版控，內含 <code>account_id</code>、<code>zone_id</code>、<code>zone_name</code>、<code>github_idp_id</code>、<code>github_org_name</code>、<code>team_name</code> 與各服務的 hostname，不用修改。完整變數見 <code>cloudflare/variables.tf</code>。token 放在 <code>.env</code>，不要寫進任何 <code>.tf</code> 或 <code>.tfvars</code>。</p>
 <div class="term">
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">cloudflare/ 目錄</span></div>
@@ -351,8 +352,8 @@ Body:   {"tenant_id": "&lt;project_id&gt;"}</span>
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">repo 根目錄</span></div>
   <pre><span class="prompt">$</span> <span class="cmd">make build</span></pre>
 </div>
-<p><code>make build</code> 依序執行：openstack <code>terraform apply</code>、cloudflare <code>terraform apply</code>、<code>scripts/sync-cloudflare-secrets.sh</code>、<code>bastion.yml</code>、<code>ansible all -m ping</code>、<code>k8s.yml</code>。兩次 <code>terraform apply</code> 都不帶 <code>-auto-approve</code>，仍要手動輸入 <code>yes</code>。如果上次用 <code>make teardown</code> 拆除，腳本會在 apply 之前把保留的資料碟 import 回來。</p>
-<p><strong>預期結果</strong>：結尾提示可以執行 smoke test。<strong>失敗時看哪裡</strong>：腳本找不到 <code>.env</code> 的 <code>CLOUDFLARE_API_TOKEN</code> 時會停在 cloudflare 那段。Step 8 的 token 不在這條路徑內，<code>make build</code> 跑完後補填，再重跑 <code>k8s/argocd.yml</code>。</p>
+<p><code>make build</code> 依序執行：openstack <code>terraform apply</code>、cloudflare <code>terraform apply</code>（只有 <code>.env</code> 有 <code>CLOUDFLARE_API_TOKEN</code> 時才做，否則沿用已建好的 Cloudflare 資源）、<code>scripts/sync-cloudflare-secrets.sh</code>、<code>bastion.yml</code>、<code>ansible all -m ping</code>、<code>k8s.yml</code>。兩次 <code>terraform apply</code> 都不帶 <code>-auto-approve</code>，仍要手動輸入 <code>yes</code>。如果上次用 <code>make teardown</code> 拆除，腳本會在 apply 之前把保留的資料碟 import 回來。</p>
+<p><strong>預期結果</strong>：結尾提示可以執行 smoke test。<strong>失敗時看哪裡</strong>：沒有 <code>CLOUDFLARE_API_TOKEN</code> 時腳本會跳過 cloudflare 的 apply；只有 cloudflare 的 state 是空的（Cloudflare 資源從沒建過）才會停下來，這時需要帳號擁有者先做 Step 4。Step 8 的 token 不在這條路徑內，<code>make build</code> 跑完後補填，再重跑 <code>k8s/argocd.yml</code>。</p>
 
 <h3 id="scenarios">常見情境</h3>
 <div class="card-grid">
@@ -368,7 +369,7 @@ Body:   {"tenant_id": "&lt;project_id&gt;"}</span>
   </div>
   <div class="card">
     <div class="card-icon">☁️</div>
-    <h4>連 Cloudflare 也重建</h4>
+    <h4>連 Cloudflare 也重建（僅帳號擁有者）</h4>
     <p>Step 4 重新 <code>apply</code> 後，token、AUD、client ID、secret 全部換新。必須重做 Step 5，再重跑 <code>bastion/cloudflare-tunnel.yml</code>、<code>bastion.yml</code> 內的 <code>bastion_ssh_tunnel</code>、<code>k8s/oidc-auth.yml</code>、<code>k8s/kube-prometheus-stack.yml</code>，否則 cloudflared、kube-apiserver OIDC 與 Grafana SSO 會停在已失效的舊身分。</p>
   </div>
   <div class="card">
