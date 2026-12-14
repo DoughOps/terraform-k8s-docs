@@ -98,7 +98,7 @@
   <table>
     <thead><tr><th>項目</th><th>值</th><th>為什麼</th></tr></thead>
     <tbody>
-      <tr><td>GitLab image</td><td><code>gitlab/gitlab-ce:17.6.2-ce.0</code></td><td>單一 omnibus image，已包含 nginx、puma、postgresql、redis、sidekiq，不需要像 Keycloak 那樣另開 Postgres container</td></tr>
+      <tr><td>GitLab image</td><td><code>gitlab/gitlab-ce:19.6.3-ce.0</code></td><td>單一 omnibus image，已包含 nginx、puma、postgresql、redis、sidekiq，不需要像 Keycloak 那樣另開 Postgres container</td></tr>
       <tr><td>資料目錄</td><td><code>/userap/gitlab/{config,logs,data}</code></td><td>與 Vault、Keycloak 同在 bastion 的 <code>user-data</code> 持久化 Cinder volume，見 <a href="infrastructure.html#data-volumes">Terraform / OpenStack § 資料碟</a></td></tr>
       <tr><td>對外網址</td><td><code>gitlab.dough-ops.com</code>，container 的 80 發佈在 bastion 的 <code>fabric_ip:8929</code></td><td>nginx 只聽明碼 HTTP（<code>nginx['listen_https'] = false</code>），TLS 在 Cloudflare 邊緣終止</td></tr>
       <tr><td>Let's Encrypt</td><td><code>letsencrypt['enable'] = false</code></td><td>見 <a href="troubleshooting.html#bug-40">Bug #40</a></td></tr>
@@ -164,7 +164,7 @@ token.save!</span></pre>
 <p><code>secrets.yml</code> 整檔加密並進版控，這個做法沿用 <code>ansible/files/ssh/id_ed25519</code> 的先例，細節見 <a href="ansible-framework.html#secrets">Ansible 框架設計 § 密鑰管理</a>。</p>
 
 <h3 id="gitlab-runner">GitLab Runner</h3>
-<p><code>roles/gitlab_runner</code> 在 bastion 上另跑一個 <code>gitlab/gitlab-runner:v17.6.0</code> container，以 root 執行，不額外指定 <code>--user</code>。它掛載主機的 <code>/var/run/docker.sock</code>，註冊成 instance-wide runner，對 <code>doughops</code> 底下所有 project 可見。tags 是 <code>bastion,docker</code>，並接受無 tag 的 job。</p>
+<p><code>roles/gitlab_runner</code> 在 bastion 上另跑一個 <code>gitlab/gitlab-runner:v19.6.2</code> container，以 root 執行，不額外指定 <code>--user</code>。它掛載主機的 <code>/var/run/docker.sock</code>，註冊成 instance-wide runner，對 <code>doughops</code> 底下所有 project 可見。tags 是 <code>bastion,docker</code>，並接受無 tag 的 job。</p>
 <p>註冊是 GitLab 16 起的兩階段流程。先用自動化 PAT 呼叫 <code>POST /api/v4/user/runners</code>，取得只出現一次的 authentication token，再用它執行 <code>gitlab-runner register --non-interactive</code>。這個 token 不存檔，只活在該次 ansible run 的記憶體裡。</p>
 
 <h4 id="runner-volumes">掛載的 volume</h4>
@@ -180,7 +180,7 @@ token.save!</span></pre>
 </div>
 <p>三個掛載都在 runner 層級設定。GitLab 的 Docker executor 不讓個別 job 在 pipeline 檔案裡指定額外的主機 volume，這點與 GitHub Actions 不同。</p>
 <p>runner 身份不持久化：<code>config.toml</code> 只活在 container 自己的檔案系統，不 bind mount 到 <code>/userap</code>。bastion 重建就是全新註冊一次，比維護「舊 token 是否還有效」的偵測邏輯簡單，CI runner 的身份本來就可以隨時重新發放。<code>concurrent = 20</code> 在註冊後以 <code>sed</code> 改 <code>config.toml</code>，因為 <code>register</code> 不會設定這個值。</p>
-<p>container 是否存在是註冊的主要判斷依據。GitLab 側是否已有同名 runner 只是輔助防呆，避免 container 被手動刪掉但後台舊紀錄還在時重複建立。若 container 被手動刪過而後台紀錄沒清，重跑會因為 token 未定義而報錯，這種情境要到 <code>/admin/runners</code> 手動處理。</p>
+<p>container 是否存在是註冊的主要判斷依據。container 不存在時（第一次安裝、被手動刪掉，或改了 <code>gitlab_runner_image</code> 而重建），GitLab 側同名的舊 runner 紀錄一定是孤兒，因為它的 token 只存在已經消失的 container 裡。role 會先把這些紀錄刪掉再建新的，所以升級 runner 只要改 image 再重跑，不用到 <code>/admin/runners</code> 手動清理。</p>
 
 <h3 id="cd-repo">CD repo</h3>
 <p><code>roles/gitlab_cd_repo</code> 在 GitLab 上建立 <code>doughops/k8s-central-cd</code>，放在 <code>doughops</code> group 下而非 root 個人 namespace，內容只有一個 <code>.gitlab-ci.yml</code>。你在 GitLab UI 按「Run pipeline」、填變數後，pipeline 才去 GitHub clone <code>terraform-k8s</code> 的指定 ref 並執行。它與 GitHub Actions 的手動觸發是同一件事的兩個版本，兩者並存，GitHub 版見 <a href="role-github-runner.html#run-playbook">Role: github_runner § run-playbook.yml</a>。</p>
@@ -290,7 +290,7 @@ token.save!</span></pre>
 <ul>
   <li><strong>Runner 與 bastion 共享信任邊界</strong>：與 <a href="role-github-runner.html#runner-limits">GitHub runner</a> 相同，runner 沒有與 bastion 的其他職責隔離。</li>
   <li><strong>Git 與 API 的 bypass 只剩 PAT 驗證</strong>：見 <a href="#git-access">Git 與 API 存取的 bypass</a>。</li>
-  <li><strong>runner 身份不持久化</strong>：bastion 重建後會重新註冊，GitLab 後台可能留有 offline 的舊紀錄，需要在 <code>/admin/runners</code> 手動清理。</li>
+  <li><strong>runner 身份不持久化</strong>：bastion 重建或換 image 後會重新註冊，role 會自動刪掉同名的舊紀錄。</li>
   <li><strong>docker.sock 與 <code>/root/.ssh</code> 是 runner 層級的掛載</strong>：<code>[runners.docker]</code> 的 volumes 把這兩者掛進每一個 job container。GitLab 的 Docker executor 不像 GitHub Actions，沒辦法讓個別 job 自己指定 host volume。所以 job 腳本能操控整台 bastion，這是刻意接受的取捨。</li>
   <li><strong>OpenStack 憑證的 <code>masked: false</code></strong>：file 型變數無法 mask，job log 若印出該檔案內容就不會被遮蔽。</li>
   <li><strong><code>verify</code> 對已知 drift 不報錯</strong>：因為沒有 <code>-detailed-exitcode</code>，新增的 drift 要看 diff 才發現，不會自動變紅。</li>

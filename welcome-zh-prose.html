@@ -1217,7 +1217,7 @@
               <tr><td><strong>身分</strong></td><td><code>kube-apiserver</code> OIDC 與 RBAC</td><td>3 台 Master</td><td>apiserver 直接驗證 Access JWT，分層控管預設權限與 <code>cluster-admin</code></td></tr>
               <tr><td><strong>監控</strong></td><td><code>Prometheus Operator</code> (Chart 87.19.2)</td><td>K8s <code>monitoring</code> ns</td><td>提供 <code>ServiceMonitor</code>／<code>PodMonitor</code>／<code>PrometheusRule</code> 宣告式監控 CRD</td></tr>
               <tr><td><strong>監控</strong></td><td><code>node-exporter</code> · <code>kube-state-metrics</code> · <code>Hubble Relay</code></td><td>K8s <code>monitoring</code>／<code>cilium</code> ns</td><td>全節點硬體指標、K8s 物件狀態與 eBPF 封包流即時採集聚合</td></tr>
-              <tr><td><strong>CI/CD</strong></td><td><code>Bastion 雙 Runner</code>（GitLab v17.6.0＋GitHub v2.336.0）</td><td>Bastion Docker</td><td>承接 GitLab／GitHub Pipeline，統一在容器內執行 Ansible 變更主機</td></tr>
+              <tr><td><strong>CI/CD</strong></td><td><code>Bastion 雙 Runner</code>（GitLab v19.6.2＋GitHub v2.336.0）</td><td>Bastion Docker</td><td>承接 GitLab／GitHub Pipeline，統一在容器內執行 Ansible 變更主機</td></tr>
             </tbody>
           </table>
         </div>
@@ -1406,7 +1406,7 @@
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">自架 GitLab CE 與分離式 Ansible／CD Repo</h4>
-              <div class="svc-item-badges"><span class="tag tag-good">17.6.2 · Bastion Omnibus</span><a class="tag tag-neutral" href="https://gitlab.dough-ops.com" target="_blank" rel="noopener">gitlab.dough-ops.com</a></div>
+              <div class="svc-item-badges"><span class="tag tag-good">19.6.3 · Bastion Omnibus</span><a class="tag tag-neutral" href="https://gitlab.dough-ops.com" target="_blank" rel="noopener">gitlab.dough-ops.com</a></div>
             </div>
             <p>跑在 Bastion 上，資料存在 <code>/userap/gitlab</code>，跨叢集重灌也不會遺失。除了讓大家開專案寫 <code>.gitlab-ci.yml</code>，平台本身的維運分成兩個 Repo：<strong>Ansible Repo</strong>（<code>DoughOps/terraform-k8s</code>）集中放 Playbook、38 個 Roles 與 Inventory；<strong>Central CD Repo</strong>（GitLab 上的 <code>doughops/k8s-central-cd</code>）專責手動觸發 Pipeline，執行當下再動態 clone 指定分支，選擇要跑的 Playbook 或叢集動作。</p>
             <p class="svc-item-meta"><strong>權限與實作：</strong>全員登入後自動成為 <code>doughops</code> group Owner（Admin 名單另可進站台後台），可以直接開專案、寫 CI 或觸發 <code>k8s-central-cd</code>。</p>
@@ -1414,7 +1414,7 @@
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Bastion 雙 CI Runner（GitLab Runner ＋ GitHub Self-Hosted Runner）</h4>
-              <div class="svc-item-badges"><span class="tag tag-neutral">gitlab-runner v17.6.0</span><span class="tag tag-neutral">github-runner v2.336.0</span></div>
+              <div class="svc-item-badges"><span class="tag tag-neutral">gitlab-runner v19.6.2</span><span class="tag tag-neutral">github-runner v2.336.0</span></div>
             </div>
             <p>全環境的主機變更都從 Bastion 發出，上面同時常駐兩座容器化 Runner：<code>gitlab-runner</code>（Docker Executor，並行度 20，掛載 <code>docker.sock</code> 與 <code>/root/.ssh</code>）和 <code>github-runner</code>（透過 GitHub App 自動簽 JWT，註冊進 <code>doughops-cd</code> Runner Group）。不管從 GitLab CD Repo 還是 GitHub Actions（<code>run-playbook.yml</code>）觸發，Ansible 都在 Bastion 啟動的 <code>terraform-k8s-ansible-runner</code> 容器裡執行，再經 <code>mgmt-net</code> 更新全部 10 台主機。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>實測 Docker-outside-of-Docker（DooD）、GitHub Actions <code>container:</code> 隔離防呆，以及統一管理 CI 執行環境映像檔。</p>
@@ -1853,7 +1853,7 @@
             <text x="568" y="244" font-size="12.5" font-weight="700" fill="var(--accent)">K8s 外部生態系（Bastion）</text>
 
             <rect x="568" y="254" width="258" height="24" rx="5" fill="var(--surface)" stroke="var(--border)"></rect>
-            <text x="697" y="270" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">GitLab CE 17.6 + 兩座 CI Runner</text>
+            <text x="697" y="270" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">GitLab CE 19.6 + 兩座 CI Runner</text>
 
             <rect x="568" y="283" width="258" height="24" rx="5" fill="var(--surface)" stroke="var(--border)"></rect>
             <text x="697" y="299" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Vault（自動 Unseal）+ Keycloak</text>
