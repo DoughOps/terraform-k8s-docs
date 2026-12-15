@@ -1102,6 +1102,7 @@
         <p class="doc-lead">這份單頁文件寫給團隊裡每一位工程師——大家平常在這裡跑自己的服務，也一起維護這套環境。DoughOps 除了 Kubernetes 叢集本身，還整合了 GitHub 組織與統一的 GHCR、自架 GitLab、分離式 Ansible／CD Repo、Bastion 雙 Runner、ArgoCD GitOps，以及 23 項底層引擎、K8s Operators 與 17 個網頁服務，而且全體成員都開了 Admin 權限。往下讀，你可以一次掌握平台有哪些工具、架構怎麼分工、平常怎麼上線服務，以及怎麼修改和重建整套環境。</p>
         <div class="hero-meta">
           <span>讀者：<strong>團隊全體工程師（使用者兼維護者）</strong></span>
+          <span>專屬網域：<strong><code>dough-ops.com</code>（自購專屬網域，由 Cloudflare 託管）</strong></span>
           <span class="hero-meta-extra">定位：<strong>全專案單頁總覽（Single Source of Truth）</strong></span>
           <span class="hero-meta-extra">版本基準：<strong>K8s v1.34 · Cilium 1.19.6 · Istio 1.30.3</strong></span>
         </div>
@@ -2028,6 +2029,18 @@
 
         <p>第 3 章看的是元件怎麼擺，但真碰到服務噴 503、登入鬼打牆、Pod 連不上資料庫，或想自己加一條存取規則時，光看靜態方塊還不夠。你得知道封包和登入身分一路經過哪些關卡，每一層各自在做什麼判斷。</p>
         <p>這一章就以打開 <a href="https://grafana.dough-ops.com" target="_blank" rel="noopener"><code>https://grafana.dough-ops.com</code></a> 為例，沿著實際流量從頭走一遍：從 Cloudflare 邊緣入口、統一身分驗證、Istio Gateway，一路追到底層的 <code>tor</code> iBGP 與 Cilium eBPF。看懂這條動線後，以後出狀況或要調設定，就能直接鎖定要查哪一層。</p>
+
+        <div class="callout">
+          <div class="callout-title">先認識最外層的 Cloudflare：我們用了哪四項工具？為什麼你不是直接連到目標網站？</div>
+          <p>如果你之前沒接觸過 <strong>Cloudflare</strong>，可以把它想成擋在使用者瀏覽器和我們 OpenStack 機房之間的<strong>雲端守門大廳（反向代理）</strong>。你的瀏覽器永遠只連到 Cloudflare，不會直接碰到機房裡的機器。在 <code>cloudflare/</code> Terraform 裡，我們實際用到這四個各司其職的工具：</p>
+          <ul>
+            <li><strong>① DNS 與免費版基礎防護／加速</strong>：為了讓整套平台有統一的對外門面、大家不用背 IP 或手動改 hosts，我們特別自購註冊了代表平台的專屬網域 <code>dough-ops.com</code> 交由 Cloudflare 託管（5 筆 Proxied CNAME），對外隱藏機房真實 IP，並內建全球 330+ 城市邊緣網路的 <strong>L3/L4/L7 DDoS 防護、基礎 WAF（Free Managed Ruleset ＋ 自訂規則）、Bot Fight Mode 機器人防護</strong>、自動 HTTPS 與 Smart Tiered Cache 分層快取。</li>
+            <li><strong>② Cloudflare Access（門禁守衛 ＋ OIDC 身分中心 ＋ 網頁版 SSH）</strong>：在流量進機房前先攔截驗證 GitHub <code>doughops</code> 組織成員；同時直接擔任 <strong>OIDC 身分供應商（SaaS OIDC）</strong>供 Grafana、Vault、GitLab、ArgoCD、Keycloak 五個服務單一登入，並透過短效 SSH 憑證提供免私鑰的瀏覽器終端機（<code>ssh.dough-ops.com</code>）。</li>
+            <li><strong>③ Cloudflare Tunnel（Zero Trust 加密專線）</strong>：由機房內部的機器主動向外建立加密長連線，把請求拉進內網，整個機房完全不用開對外防火牆 Port。</li>
+            <li><strong>④ Origin CA（機房專用憑證）</strong>：核發只供 Cloudflare 與我們機房之間互認的 15 年期加密憑證（由叢集內 <code>cert-manager</code> 自動簽發續約），確保進機房這一段也全程加密。</li>
+          </ul>
+          <p><strong>Cloudflare Access 的登入原理（我們不是直接連線到目標網站）</strong>：當你在瀏覽器輸入 <code>grafana.dough-ops.com</code> 時，DNS 指向的是 Cloudflare，而不是我們機房的 IP。Access 發現你身上還沒有有效的通行證（<code>CF_Authorization</code> Cookie），會直接把請求擋在大門外——此時機房裡的目標網站連一個封包都收不到——並將你重導到 <code>doughops.cloudflareaccess.com</code> 改走 GitHub 驗證。確認你屬於 <code>doughops</code> 組織後，Cloudflare 才會發一張 24 小時有效、通用整個 <code>*.dough-ops.com</code> 的 Cookie，往後每次請求都在驗證通過、補上簽章過的 <code>Cf-Access-Jwt-Assertion</code> 身分標頭後，才經由 Tunnel 轉進機房裡的目標網站。</p>
+        </div>
 
         <h3 id="dual-tunnel-gateway" data-slide-stop>4.1 邊緣入口：雙 Cloudflare Tunnel、Origin CA 與共用 Istio Gateway <a class="anchor-link" href="#dual-tunnel-gateway">#</a></h3>
         <p>這套環境模擬企業私有雲，不對外開任何 Inbound Port，也不用公有雲的 LBaaS，所以所有對外網址都靠環境裡的 <code>cloudflared</code> 主動向外建 Tunnel 連回 Cloudflare。我們拆成 <code>openstack-k8s</code> 和 <code>bastion-ssh</code> 兩條獨立 Tunnel，重灌 K8s 叢集時，Bastion 上的 Vault、Keycloak、GitLab 和 Web SSH 都不會中斷。</p>

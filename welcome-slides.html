@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoughOps 平台導覽簡報（40 分鐘完整版）</title>
+  <meta name="description" content="給 DoughOps 團隊工程師的 40 分鐘簡報：從為什麼做、架構怎麼拆、流量與身分怎麼運作，到日常上線、維運重建與正式環境紅線，用白話講清楚每個設計背後的原因。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M8 10h16v3H8zm0 6h12v3H8zm0 6h9v3H8z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --ink: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-solid: #1D4ED8;
+      --accent-on-solid: #FFFFFF;
+      --accent-on-solid-muted: #DBEAFE;
+      --accent-soft: #EFF6FF;
+      --accent-border: #BFDBFE;
+
+      --good: #047857;
+      --good-soft: #ECFDF5;
+      --good-border: #A7F3D0;
+
+      --warn: #B45309;
+      --warn-soft: #FFFBEB;
+      --warn-border: #F59E0B;
+
+      --danger: #BE123C;
+      --danger-soft: #FFF1F2;
+      --danger-border: #FECDD3;
+
+      --code-bg: #0F172A;
+      --code-header: #1E293B;
+      --code-ink: #F1F5F9;
+      --code-muted: #94A3B8;
+
+      --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --chrome-h: 52px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B101B;
+      --surface: #111827;
+      --surface-subtle: #1E293B;
+      --ink: #F1F5F9;
+      --ink-secondary: #CBD5E1;
+      --ink-muted: #94A3B8;
+      --border: #1F2937;
+      --border-strong: #334155;
+
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-solid: #1E40AF;
+      --accent-on-solid: #F8FAFC;
+      --accent-on-solid-muted: #BFDBFE;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+
+      --good: #34D399;
+      --good-soft: rgba(16, 185, 129, 0.12);
+      --good-border: rgba(52, 211, 153, 0.34);
+
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.42);
+
+      --danger: #FB7185;
+      --danger-soft: rgba(244, 63, 94, 0.13);
+      --danger-border: rgba(251, 113, 133, 0.34);
+
+      --code-bg: #090D16;
+      --code-header: #131B2B;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Top Chrome */
+    .deck-chrome {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--chrome-h);
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      gap: 0.75rem;
+    }
+    .chrome-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--accent-solid); flex-shrink: 0; }
+    .chrome-title { font-size: 0.86rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .chrome-sep { color: var(--border-strong); }
+    .chrome-section {
+      font-size: 0.76rem;
+      font-weight: 640;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 0.14rem 0.62rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chrome-right { display: flex; align-items: center; gap: 0.38rem; flex-shrink: 0; }
+    .chrome-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .chrome-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .chrome-btn.active { background: var(--accent-solid); color: var(--accent-on-solid); border-color: var(--accent-solid); }
+    .chrome-btn kbd {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      padding: 0.04rem 0.24rem;
+      border-radius: 4px;
+      background: rgba(128, 128, 128, 0.14);
+      opacity: 0.85;
+    }
+    .chrome-btn.active kbd { background: rgba(255, 255, 255, 0.22); }
+    .progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+
+    /* Stage */
+    .deck-stage {
+      position: fixed;
+      top: var(--chrome-h);
+      left: 0;
+      right: 0;
+      bottom: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.15rem 2.2rem;
+      transition: bottom 0.2s ease;
+    }
+    body.notes-open .deck-stage { bottom: 192px; }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1220px;
+      height: 100%;
+      max-height: 700px;
+      flex-direction: column;
+      justify-content: center;
+      animation: slideIn 0.2s ease-out;
+    }
+    .slide.active { display: flex; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Header */
+    .slide-head { margin-bottom: 1.1rem; flex-shrink: 0; }
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+    .slide-kicker .pill {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.08rem 0.48rem;
+      border-radius: 5px;
+    }
+    .slide h1 {
+      margin: 0;
+      font-size: clamp(2rem, 3.4vw, 2.95rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .slide h2 {
+      margin: 0;
+      font-size: clamp(1.48rem, 2.35vw, 2.02rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 780;
+      color: var(--ink);
+    }
+    .slide-sub {
+      margin: 0.42rem 0 0;
+      font-size: clamp(0.95rem, 1.28vw, 1.1rem);
+      color: var(--ink-secondary);
+      line-height: 1.52;
+      max-width: 78ch;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.95rem;
+    }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.05em 0.32em;
+      border-radius: 5px;
+      color: var(--accent);
+    }
+    pre code {
+      font-family: inherit;
+      font-size: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+
+    /* Layout Helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.05rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.78rem; }
+    .grid-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 1.15rem; align-items: stretch; }
+    .grid-split-rev { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr); gap: 1.15rem; align-items: stretch; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.08rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.46rem;
+    }
+    .card.subtle { background: var(--surface-subtle); }
+    .card.accent { background: var(--accent-soft); border-color: var(--accent-border); }
+    .card.solid { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--accent-on-solid); }
+    .card.good { background: var(--good-soft); border-color: var(--good-border); }
+    .card.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+    .card.danger { background: var(--danger-soft); border-color: var(--danger-border); }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .card.good .card-eyebrow { color: var(--good); }
+    .card.warn .card-eyebrow { color: var(--warn); }
+    .card.danger .card-eyebrow { color: var(--danger); }
+    .card.solid .card-eyebrow { color: var(--accent-on-solid-muted); }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 760;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+    .card.solid .card-title { color: var(--accent-on-solid); }
+
+    .card p {
+      margin: 0;
+      font-size: 0.93rem;
+      line-height: 1.56;
+      color: var(--ink-secondary);
+    }
+    .card.solid p { color: var(--accent-on-solid-muted); }
+
+    .clean-list {
+      margin: 0.1rem 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .clean-list li {
+      position: relative;
+      padding-left: 1.1rem;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.52em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .card.good .clean-list li::before { background: var(--good); }
+    .card.warn .clean-list li::before { background: var(--warn); }
+    .card.danger .clean-list li::before { background: var(--danger); }
+
+    /* Takeaway Strip */
+    .takeaway-bar {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.72rem 1.05rem;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .takeaway-bar.good { background: var(--good-soft); border-color: var(--good-border); border-left-color: var(--good); }
+    .takeaway-bar.warn { background: var(--warn-soft); border-color: var(--warn-border); border-left-color: var(--warn); }
+    .takeaway-bar strong { color: var(--accent); }
+    .takeaway-bar.good strong { color: var(--good); }
+    .takeaway-bar.warn strong { color: var(--warn); }
+
+    /* Diagram Frame */
+    .diagram-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .diagram-frame svg { display: block; width: 100%; height: auto; max-height: 390px; }
+
+    /* Code Box */
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid #2A323D;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .code-box-head {
+      background: var(--code-header);
+      padding: 0.44rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--code-muted);
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #2A323D;
+    }
+    .code-box pre {
+      margin: 0;
+      padding: 0.9rem 1.05rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.58;
+      overflow-x: auto;
+      color: var(--code-ink);
+    }
+    .code-hl { color: #7DD3FC; font-weight: 650; }
+    .code-cm { color: #94A3B8; }
+
+    /* Tables */
+    .slide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .slide-table th, .slide-table td {
+      text-align: left;
+      padding: 0.66rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.48;
+    }
+    .slide-table th {
+      background: var(--surface-subtle);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .slide-table tr:last-child td { border-bottom: none; }
+
+    /* Agenda & Step Nodes */
+    .agenda-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+    .agenda-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.85rem 0.92rem;
+    }
+    .agenda-part { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 750; color: var(--accent); margin-bottom: 0.25rem; }
+    .agenda-name { font-size: 0.95rem; font-weight: 740; color: var(--ink); line-height: 1.35; margin-bottom: 0.25rem; }
+    .agenda-time { font-size: 0.78rem; color: var(--ink-muted); }
+
+    .step-node {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 1rem 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .step-num { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800; color: var(--accent); }
+    .step-title { font-size: 1.02rem; font-weight: 750; color: var(--ink); line-height: 1.3; }
+    .step-desc { font-size: 0.88rem; line-height: 1.5; color: var(--ink-secondary); }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.2rem; }
+    .tag {
+      font-size: 0.77rem;
+      font-weight: 620;
+      padding: 0.16rem 0.54rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+    .tag.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .tag.good { background: var(--good-soft); border-color: var(--good-border); color: var(--good); }
+    .tag.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+
+    /* Cover & Closing */
+    .cover-wrap { display: flex; flex-direction: column; justify-content: center; gap: 1.45rem; height: 100%; }
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.26rem 0.75rem;
+      border-radius: 999px;
+    }
+    .cover-lead { font-size: clamp(1.05rem, 1.48vw, 1.26rem); color: var(--ink-secondary); max-width: 64ch; line-height: 1.58; margin: 0.55rem 0 0; }
+    .cover-meta { display: flex; flex-wrap: wrap; gap: 0.55rem 1.4rem; font-size: 0.85rem; color: var(--ink-muted); }
+    .cover-meta strong { color: var(--ink); }
+
+    /* Footer */
+    .deck-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 48px;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 95%, transparent);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+    .nav-controls { display: flex; align-items: center; gap: 0.45rem; }
+    .nav-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.28rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 640;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-weight: 700; color: var(--ink); min-width: 4.8rem; text-align: center; }
+    .footer-hints { display: flex; align-items: center; gap: 0.85rem; font-size: 0.74rem; }
+    .footer-hints kbd {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.06rem 0.3rem;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 48px;
+      height: 144px;
+      z-index: 35;
+      background: var(--surface-subtle);
+      border-top: 2px solid var(--accent);
+      padding: 0.72rem 1.5rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.34rem;
+      overflow-y: auto;
+    }
+    body.notes-open .notes-drawer { display: flex; }
+    .notes-label { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; }
+    .notes-content { font-size: 0.91rem; line-height: 1.58; color: var(--ink); max-width: 1120px; }
+    .slide-notes { display: none; }
+
+    /* Overview Grid */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: color-mix(in srgb, var(--bg) 96%, transparent);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      padding: 1.4rem 2rem;
+      overflow-y: auto;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; max-width: 1220px; width: 100%; margin-inline: auto; }
+    .overview-head h3 { margin: 0; font-size: 1.12rem; }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.8rem; max-width: 1220px; width: 100%; margin-inline: auto; }
+    .overview-item {
+      appearance: none;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.82rem 0.95rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+    .overview-item:hover, .overview-item.current { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+    .overview-num { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); margin-bottom: 0.2rem; }
+    .overview-title { font-size: 0.9rem; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .overview-sub { font-size: 0.75rem; color: var(--ink-muted); margin-top: 0.22rem; }
+
+    @media (max-width: 980px) {
+      .deck-stage { padding: 0.85rem 1rem; overflow-y: auto; align-items: flex-start; }
+      .slide { height: auto; max-height: none; padding-bottom: 1rem; }
+      .agenda-grid, .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2, .grid-split, .grid-split-rev { grid-template-columns: 1fr; }
+      .footer-hints, .chrome-section, .chrome-sep { display: none; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      html, body { height: auto; overflow: visible; background: #FFFFFF !important; color: #0F172A !important; }
+      .deck-chrome, .deck-footer, .notes-drawer, .overview-modal { display: none !important; }
+      .deck-stage { position: static; display: block; padding: 0; }
+      .slide { display: flex !important; max-width: none; max-height: none; height: 185mm; page-break-after: always; break-after: page; padding: 4mm 0; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="deck-chrome">
+    <div class="chrome-left">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="chrome-title">DoughOps 平台導覽</span>
+      <span class="chrome-sep">/</span>
+      <span class="chrome-section" id="chrome-section">開場 · 封面與議程</span>
+    </div>
+    <div class="chrome-right">
+      <a class="chrome-btn" href="welcome-zh-prose.html" title="開啟完整單頁技術手冊">完整手冊</a>
+      <button type="button" class="chrome-btn" id="btn-notes" title="切換講者備忘錄 (快捷鍵 N)">講者備忘 <kbd>N</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-overview" title="投影片總覽 (快捷鍵 G)">總覽 <kbd>G</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-theme" title="切換深淺色主題 (快捷鍵 D)">深色 <kbd>D</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-fs" title="全螢幕簡報 (快捷鍵 F)">全螢幕 <kbd>F</kbd></button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </header>
+
+  <main class="deck-stage" id="deck-stage">
+
+    <!-- ==================== SLIDE 01: COVER & AGENDA ==================== -->
+    <section class="slide active" data-title="封面與 40 分鐘議程" data-section="開場 · 封面與議程">
+      <div class="cover-wrap">
+        <div>
+          <div class="cover-badge">DOUGHOPS INTERNAL PLATFORM · 40 分鐘團隊分享</div>
+          <h1 style="margin-top: 0.7rem;">DoughOps 平台導覽<br>我們在 OpenStack 上怎麼打造企業私有雲 K8s</h1>
+          <p class="cover-lead">這場分享不打算把 23 個元件規格背一遍，而是把「為什麼這樣設計、平常怎麼把服務放上來、出狀況怎麼重建」這幾件事講清楚。</p>
+        </div>
+
+        <div class="agenda-grid">
+          <div class="agenda-card">
+            <div class="agenda-part">PART 01 · 約 6 分鐘</div>
+            <div class="agenda-name">為什麼做這套平台</div>
+            <div class="agenda-time">初衷、定位與加入方式</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">PART 02 · 約 8 分鐘</div>
+            <div class="agenda-name">整體架構怎麼拆</div>
+            <div class="agenda-time">10 台 VM 分工與資料留存</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">PART 03 · 約 13 分鐘</div>
+            <div class="agenda-name">Cloudflare、網路、儲存與身分</div>
+            <div class="agenda-time">從大門驗證到封包落地的原理</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">PART 04 · 約 9 分鐘</div>
+            <div class="agenda-name">日常開發與平台維運</div>
+            <div class="agenda-time">服務上線、容器化變更與重建</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">PART 05 · 約 6 分鐘</div>
+            <div class="agenda-name">紅線、動手試與 Q&amp;A</div>
+            <div class="agenda-time">正式化邊界與現場交流</div>
+          </div>
+        </div>
+
+        <div class="cover-meta">
+          <span>專屬網域：<strong><code>dough-ops.com</code>（為平台自購的專屬網域）</strong></span>
+          <span>對象：<strong>團隊全體工程師（使用者兼維護者）</strong></span>
+          <span>基準版本：<strong>K8s v1.34 · Cilium 1.19.6 · Istio 1.30.3</strong></span>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】開場先幫聽眾建立地圖：今天總共 40 分鐘，分成五段。前半段聊「為什麼這樣設計」跟「整個架構怎麼運作」，後半段切回大家最關心的「平常怎麼把自己的服務放上去、怎麼動手改平台」。細部指令都留在完整手冊裡，今天先聽懂脈絡就好。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 02: THE PROBLEM ==================== -->
+    <section class="slide" data-title="如果只要跑 Pod，為什麼不用 kind？" data-section="PART 01 · 為什麼做這套平台">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 01</span> 我們想解決什麼問題</div>
+        <h2>如果只想要一個能跑 Pod 的叢集，<code>kind</code> 五分鐘就建好了</h2>
+        <p class="slide-sub">但團隊真正想練的，往往是「本機模擬不到、正式環境又不敢讓你碰」的那幾層。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card subtle">
+            <div class="card-eyebrow">痛點 1 · 本機工具省掉太多底層</div>
+            <h3 class="card-title">本機跑通了，上了機房還是卡關</h3>
+            <ul class="clean-list">
+              <li><code>kind</code> 或 <code>minikube</code> 把網路路由、高可用控制平面、憑證、SSO 全部藏起來了</li>
+              <li>真正在企業私有雲建環境時，最常出問題的偏偏就是這幾層</li>
+              <li>沒有一套共用環境，大家的程式碼、映像檔和實驗都散在各自電腦裡</li>
+            </ul>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">痛點 2 · 正式環境權限鎖得很死</div>
+            <h3 class="card-title">看得到後台，卻沒辦法親手調設定</h3>
+            <ul class="clean-list">
+              <li>在有合規控管的正式機房，工程師平常多半只有一般使用者權限</li>
+              <li>想試著改 ArgoCD、Vault、Cilium 防火牆或 Prometheus 告警，根本無從下手</li>
+              <li>更不可能在正式環境裡把一台 Master 關機，親自驗證故障轉移</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar">
+          <div><strong>所以我們建了 DoughOps：</strong>一套「貼近真實機房底層、全體成員開滿管理權限、而且弄壞了隨時能重建」的團隊共用平台。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】這頁用對比開場最容易引起共鳴：大家一定都用過 kind 或 minikube，但也都知道那跟真實機房差很遠；反過來，公司正式環境又不可能讓你隨便亂改設定。DoughOps 就是為了補上這塊空白。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 03: TWO PRINCIPLES ==================== -->
+    <section class="slide" data-title="兩個貫穿全平台的設計原則" data-section="PART 01 · 為什麼做這套平台">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 01</span> 設計原則</div>
+        <h2>這套平台所有的決定，都圍繞這兩個原則展開</h2>
+        <p class="slide-sub">先記住這兩點，後面看到架構拆法與權限設定時，就會知道為什麼我們那樣選。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-eyebrow">原則一 · 真實私有雲模擬</div>
+            <h3 class="card-title">不依賴公有雲託管服務，全部用程式碼建出來</h3>
+            <p>我們在 <code>cloudnative.tw</code> 的 OpenStack 上，只拿最基本的 <strong>10 台 VM、兩張內部網路和 1 個對外 IP</strong>。</p>
+            <ul class="clean-list">
+              <li>沒有託管 K8s、沒有公有雲 Load Balancer</li>
+              <li>從機房路由器、HA 控制平面、對外連線、SSO 到 CI/CD，全部寫進 Terraform 與 38 個 Ansible Roles</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">原則二 · 全員都是使用者，也是維護者</div>
+            <h3 class="card-title">反過來做：把所有核心服務開到最高權限</h3>
+            <p>這裡沒有「只負責寫 App 的人」和「只負責管機房的人」之分，團隊每個人都有完整管理權限：</p>
+            <ul class="clean-list">
+              <li><strong>開發與部署</strong>：GitLab Group Owner、ArgoCD Admin</li>
+              <li><strong>機密與觀測</strong>：Vault Admin、Grafana Admin、Hubble 全開</li>
+              <li><strong>底層操作</strong>：K8s <code>cluster-admin</code> 與 Bastion 完整維運權限</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar good">
+          <div><strong>這代表什麼？</strong>想學哪個元件、想測什麼 Operator、甚至想做破壞性實驗，都可以直接動手——因為整套環境本來就設計成「隨時可以重灌」。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】強調這兩個原則是整份簡報的骨幹：原則一決定了「為什麼我們要自己架 TOR、自己接 Cloudflare Tunnel、自己管憑證」；原則二決定了「為什麼我們敢放寬權限給所有人練手」。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 04: ONBOARDING ==================== -->
+    <section class="slide" data-title="加入平台只要 4 個步驟" data-section="PART 01 · 為什麼做這套平台">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 01</span> 如何開始使用</div>
+        <h2>全平台只有一個權限來源：加入 GitHub <code>doughops</code> 組織</h2>
+        <p class="slide-sub">不用到處找人申請 10 組帳密，照下面四步做完就能開始用，也能開始改平台。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="step-node">
+            <div class="step-num">STEP 01</div>
+            <div class="step-title">加入 GitHub 組織</div>
+            <div class="step-desc">接受 <code>doughops</code> 組織邀請後，所有 <code>*.dough-ops.com</code> 網頁服務、SSO 和網頁版 SSH 都會直接開通。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 02</div>
+            <div class="step-title">取得主專案權限</div>
+            <div class="step-desc">開通 <code>DoughOps/terraform-k8s</code> 的權限，整套平台的 Terraform、Ansible、腳本和文件都在這裡。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 03</div>
+            <div class="step-title">開一次自架 GitLab</div>
+            <div class="step-desc">用瀏覽器打開 <code>gitlab.dough-ops.com</code> 就會自動建帳；下次跑完同步後，你就是 <code>doughops</code> 群組的 Owner。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 04</div>
+            <div class="step-title">需要本機直跑再領 <code>.env</code></div>
+            <div class="step-desc"><code>.env</code> 放金鑰與 S3 憑證，不進版控。沒領也不影響日常使用，要改平台照樣能從 GitLab / GitHub 網頁觸發。</div>
+          </div>
+        </div>
+
+        <div class="takeaway-bar">
+          <div><strong>小提醒：</strong>剛加入時不用急著在筆電裝 Terraform 或 Ansible——我們後面會講，平台已經把執行環境打包在 Bastion 容器裡了。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】這頁讓新同事安心：門檻極低，只要在 GitHub 組織裡，大部分服務立刻能打開。特別補充 STEP 04：只有要在自己筆電直接跑腳本或 Terraform 時才需要拿 .env。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 05: ARCHITECTURE OVERVIEW ==================== -->
+    <section class="slide" data-title="全平台四個區塊分工" data-section="PART 02 · 整體架構怎麼拆">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 02</span> 整體架構全貌</div>
+        <h2>這套平台在實體上拆成四塊：大門、運算區、管理區、底層交換器</h2>
+        <p class="slide-sub">先看這張全局圖，接下來每一段都會沿著這四塊往下細講。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 385" role="img" aria-label="DoughOps 四大區塊：最上層 Cloudflare 負責網址與登入檢查，中間左邊是隨時可重灌的 Kubernetes 叢集，中間右邊是保留團隊資料的 Bastion 管理主機，最底下由 tor 交換器與 OpenStack 雙網路串起全部機器。">
+            <defs>
+              <marker id="a5-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="a5-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+            </defs>
+
+            <!-- 1. Edge Gate -->
+            <rect x="20" y="10" width="920" height="72" rx="10" fill="var(--accent-solid)"></rect>
+            <text x="44" y="37" font-size="14.5" font-weight="750" fill="var(--accent-on-solid)">① 最外層大門：Cloudflare（管網址、HTTPS、登入驗證、建立加密通道）</text>
+            <text x="44" y="61" font-size="13" fill="var(--accent-on-solid-muted)">所有對外流量先經過這裡確認「你是 doughops 成員」，再透過內部主動建立的連線送進私有雲</text>
+
+            <!-- Arrows down -->
+            <line x1="290" y1="82" x2="290" y2="116" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#a5-b)"></line>
+            <text x="304" y="104" font-size="12.5" font-weight="700" fill="var(--accent)">專線 A：送進 K8s 叢集</text>
+
+            <line x1="745" y1="82" x2="745" y2="116" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a5-g)"></line>
+            <text x="759" y="104" font-size="12.5" font-weight="700" fill="var(--good)">專線 B：獨立送進 Bastion</text>
+
+            <!-- 2. K8s Cluster -->
+            <rect x="20" y="120" width="536" height="148" rx="10" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-width="1.5"></rect>
+            <text x="40" y="146" font-size="14.5" font-weight="750" fill="var(--ink)">② 運算區：Kubernetes 叢集（8 台 VM · 隨時可打掉重練）</text>
+            <text x="40" y="167" font-size="12.5" fill="var(--ink-muted)">3 台控制節點 Master ＋ 5 台工作節點 Worker，跑所有應用程式與監控</text>
+
+            <rect x="40" y="182" width="158" height="68" rx="7" fill="var(--accent-soft)" stroke="var(--accent-border)"></rect>
+            <text x="119" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">網路與入口</text>
+            <text x="119" y="230" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">Istio · Cilium eBPF</text>
+
+            <rect x="210" y="182" width="158" height="68" rx="7" fill="var(--surface)" stroke="var(--border)"></rect>
+            <text x="289" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">部署與安全</text>
+            <text x="289" y="230" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">ArgoCD · 憑證 · 機密</text>
+
+            <rect x="380" y="182" width="156" height="68" rx="7" fill="var(--surface)" stroke="var(--border)"></rect>
+            <text x="458" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">觀測與業務</text>
+            <text x="458" y="230" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">Grafana · Hubble · App</text>
+
+            <!-- 3. Bastion External Ecosystem -->
+            <rect x="580" y="120" width="360" height="148" rx="10" fill="var(--good-soft)" stroke="var(--good-border)" stroke-width="1.6"></rect>
+            <text x="600" y="146" font-size="14.5" font-weight="750" fill="var(--good)">③ 管理與資料區：Bastion（1 台 VM）</text>
+            <text x="600" y="167" font-size="12.5" fill="var(--ink-secondary)">獨立在 K8s 之外，用來放「重灌時不能消失」的服務</text>
+
+            <rect x="600" y="182" width="320" height="32" rx="6" fill="var(--surface)" stroke="var(--good-border)"></rect>
+            <text x="760" y="203" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">GitLab · Vault · Keycloak · CI Runner · NFS</text>
+
+            <rect x="600" y="220" width="320" height="32" rx="6" fill="var(--surface)" stroke="var(--good-border)"></rect>
+            <text x="760" y="241" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--good)">外掛 2 顆受保護的 100GB NVMe 資料硬碟</text>
+
+            <!-- Arrows to TOR -->
+            <line x1="290" y1="268" x2="290" y2="296" stroke="var(--good)" stroke-width="2" marker-start="url(#a5-g)" marker-end="url(#a5-g)"></line>
+            <line x1="745" y1="268" x2="745" y2="296" stroke="var(--good)" stroke-width="2" marker-start="url(#a5-g)" marker-end="url(#a5-g)"></line>
+
+            <!-- 4. TOR & Underlay -->
+            <rect x="20" y="300" width="920" height="75" rx="10" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-width="1.5"></rect>
+            <text x="480" y="328" text-anchor="middle" font-size="14.5" font-weight="750" fill="var(--ink)">④ 機房底層：tor 交換路由器（1 台 VM · 負責全場路由交換與 API Server 負載平衡）</text>
+            <text x="480" y="354" text-anchor="middle" font-size="13" fill="var(--ink-secondary)">OpenStack 底層：每台機器配兩張網路——「業務資料網」與「管理 SSH 網」徹底分開</text>
+          </svg>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這張圖請講慢一點，讓聽眾消化「左邊運算區 vs 右邊管理資料區」這個切法。先不要講細節術語，用人話帶過四塊：① Cloudflare 當大門；② 左邊 K8s 專門跑服務；③ 右邊 Bastion 專門放團隊資料跟維運工具；④ 最底下 tor 就像實體機房機櫃最上面那台交換器，把大家串起來。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 06: 10 VMS & DUAL NIC ==================== -->
+    <section class="slide" data-title="10 台 VM 分工與雙網卡隔離" data-section="PART 02 · 整體架構怎麼拆">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 02</span> 機器規劃</div>
+        <h2>10 台 VM 各自做什麼？為什麼每台都要接兩張獨立網路？</h2>
+        <p class="slide-sub">全部跑 Ubuntu 24.04，靠主機名稱自動分群；並且把「業務流量」跟「管理連線」拆在兩張網卡上。</p>
+      </div>
+      <div class="slide-body">
+        <table class="slide-table">
+          <thead>
+            <tr><th>主機群組</th><th>數量</th><th>業務網 IP</th><th>在平台裡扮演的角色</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>tor</code></td><td>1 台</td><td><code>10.10.0.10</code></td><td><strong>模擬機房交換器</strong>：集中交換各節點的路由表，並當 3 台 Master API Server 的負載平衡器（<code>:6443</code>）</td></tr>
+            <tr><td><code>bastion</code></td><td>1 台</td><td><code>10.10.0.11</code></td><td><strong>管理入口與外部生態系</strong>：唯一綁對外 IP 的跳板機，跑 GitLab、Vault、Keycloak、NFS 與自動化 Runner</td></tr>
+            <tr><td><code>ms-0001..0003</code></td><td>3 台</td><td><code>10.10.0.20–22</code></td><td><strong>K8s 控制平面</strong>：3 節點高可用架構，壞掉任一台叢集照常運作</td></tr>
+            <tr><td><code>ap-0001..0003</code></td><td>3 台</td><td><code>10.10.0.40–42</code></td><td><strong>K8s 主要工作節點</strong>：負責跑大家的應用程式、ArgoCD 與監控元件</td></tr>
+            <tr><td><code>l4-0001..0002</code></td><td>2 台</td><td><code>10.10.0.30–31</code></td><td><strong>K8s 預留工作節點</strong>：平常一起跑服務，也預留給進階 L4 負載平衡（DSR）實驗使用</td></tr>
+          </tbody>
+        </table>
+
+        <div class="grid-2">
+          <div class="card accent">
+            <div class="card-eyebrow">業務資料網 · k8s-net (10.10.0.0/24)</div>
+            <h3 class="card-title">只跑叢集內部與 Pod 流量</h3>
+            <p>所有節點之間的 BGP 路由、Pod 互通與 NFS 儲存流量都走這張網卡，純粹給資料平面使用。</p>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">管理救火網 · mgmt-net (192.168.200.0/24)</div>
+            <h3 class="card-title">改壞叢集網路，SSH 也不會斷線</h3>
+            <p>Ansible 自動化連線、SSH 管理、下載套件與拉映像檔全走這張獨立網卡——就算把業務網改癱，照樣連得進去救火。</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁把原本抽象的「雙網卡隔離」講成聽眾秒懂的動機：大家在實驗室調網路最怕「一改錯防火牆或路由表，SSH 就斷線連不回去了」。拆兩張網卡就是為了保留一條永遠連得進去的救火通道。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 07: WHY EXTERNAL ECOSYSTEM ==================== -->
+    <section class="slide" data-title="為什麼把 GitLab、Vault、Keycloak 放在 K8s 外面？" data-section="PART 02 · 整體架構怎麼拆">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 02</span> 關鍵架構決策</div>
+        <h2>為什麼不把 GitLab、Vault、Keycloak 全部塞進 K8s 裡面？</h2>
+        <p class="slide-sub">很多人的第一直覺是「全部跑在 K8s 裡比較統一」，但實作後馬上會撞到雞生蛋的問題。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card danger">
+            <div class="card-eyebrow">如果全部塞進 K8s 會怎樣？</div>
+            <h3 class="card-title">一旦叢集壞掉，連救火的工具都一起消失</h3>
+            <ul class="clean-list">
+              <li>重建 K8s 時需要拉 Git 程式碼、讀 Vault 機密、跑 CI Runner</li>
+              <li>如果這些服務本身就住在 K8s 裡，叢集一打掉，你就陷入「沒叢集就沒 GitLab、沒 GitLab 就建不回叢集」的死循環</li>
+              <li>大家也會因為怕弄丟帳號跟程式碼，不敢放心重灌叢集</li>
+            </ul>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">我們的做法：搬到 Bastion 獨立運作</div>
+            <h3 class="card-title">把「運算」跟「核心狀態」徹底切開</h3>
+            <ul class="clean-list">
+              <li><strong>GitLab、Vault、Keycloak、NFS 與雙 Runner</strong> 全跑在 Bastion</li>
+              <li>資料全部落在兩顆標記 <code>prevent_destroy</code> 的 100GB NVMe 硬碟上</li>
+              <li>K8s 叢集可以毫無心理負擔地整個打掉重練，重灌完再自動接回來</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar good">
+          <div><strong>一句話總結：</strong>把 K8s 當成「隨時能換新的引擎」，把 Bastion 當成「永久保存資料與工具的底座」。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁是整個架構裡最值得聽眾帶走的觀念（Separation of Compute and Control/State）。很多團隊在做私有雲時都會踩到這個坑：把 CI/CD 跟機密庫全塞在同一個 K8s 裡，結果出事時全部卡死。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 08: REBUILD FATES ==================== -->
+    <section class="slide" data-title="整套重灌時，資料的三種命運" data-section="PART 02 · 整體架構怎麼拆">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 02</span> 資料留存邊界</div>
+        <h2>真的執行「整套拆除重建」時，哪些東西會留著、哪些會不見？</h2>
+        <p class="slide-sub">先搞清楚這三欄，平常開發就知道東西該放哪裡，才不會重灌完心血白費。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card danger">
+            <div class="card-eyebrow">① 會直接清空（不保留）</div>
+            <h3 class="card-title">沒寫進版控，也沒放持久碟</h3>
+            <ul class="clean-list">
+              <li>10 台 VM 的系統開機碟與個人家目錄</li>
+              <li>你在叢集裡手動 <code>kubectl apply</code> 的測試物件</li>
+              <li>在 ArgoCD 網頁上手動點出來的 App</li>
+              <li>動態建立的 PVC（重建後新舊隨機目錄對不上）</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">② 程式碼自動重新長出來</div>
+            <h3 class="card-title">全由 Terraform ＋ Ansible 還原</h3>
+            <ul class="clean-list">
+              <li>10 台全新 VM 與 K8s v1.34 叢集</li>
+              <li><code>bastion.yml</code> 與 <code>k8s.yml</code> 共 38 個 Roles 設定</li>
+              <li>寫在 <code>argocd_applications</code> 清單裡的長期服務</li>
+              <li>GitLab 與 GitHub Runner 自動重新註冊上線</li>
+            </ul>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">③ 原封不動留著、自動接回</div>
+            <h3 class="card-title">資料碟受保護，不隨 VM 刪除</h3>
+            <ul class="clean-list">
+              <li><code>user-data</code> 硬碟：Vault（重建會自動解封）、Keycloak、GitLab</li>
+              <li><code>nfs-data</code> 硬碟：Grafana、Prometheus、Alertmanager 歷史資料</li>
+              <li>放在外部 S3 的 Terraform State</li>
+              <li>GitHub 與 GitLab 上的所有程式碼與文件</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar warn">
+          <div><strong>實際拆建提醒：</strong>執行 <code>make teardown</code> 時，腳本會先把兩顆硬碟 ID 存在本機檔案裡（避免被 Terraform 刪掉），再由 <code>make build</code> 自動接回——所以拆跟建請在<strong>同一台電腦</strong>執行。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁直接對應日常習慣：提醒大家兩件事——① 長期要留的服務一定要寫進 Git / argocd_applications，不要只在 ArgoCD UI 手點；② 重要檔案不要放在 Bastion 的 /home/ubuntu，重灌會清空。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 09: WHAT IS CLOUDFLARE ==================== -->
+    <section class="slide" data-title="為什麼選 Cloudflare？一站取代整套企業網路設備" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 認識 Cloudflare</span> 全球邊緣網路 × 零信任安全</div>
+        <h2>為什麼選 Cloudflare？它不只是代理，而是一站取代 4 套昂貴機房設備</h2>
+        <p class="slide-sub">傳統私有雲要買公網 IP、硬體防火牆、負載平衡器跟 VPN；用 Cloudflare 一次全包，還讓我們的機房在公網上徹底隱身。</p>
+      </div>
+      <div class="slide-body">
+        <!-- Top 3 Superpower Highlights with Icons -->
+        <div class="grid-3">
+          <div class="card subtle" style="flex-direction: row; align-items: center; gap: 0.78rem; padding: 0.72rem 0.96rem;">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <div>
+              <div style="font-size: 0.92rem; font-weight: 760; color: var(--ink);">全球 330+ 城市基本防護</div>
+              <div style="font-size: 0.79rem; color: var(--ink-secondary);">免費版即含 DDoS、基礎 WAF、機器人防護與快取</div>
+            </div>
+          </div>
+          <div class="card subtle" style="flex-direction: row; align-items: center; gap: 0.78rem; padding: 0.72rem 0.96rem;">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            <div>
+              <div style="font-size: 0.92rem; font-weight: 760; color: var(--ink);">門禁 × OIDC × 網頁 SSH</div>
+              <div style="font-size: 0.79rem; color: var(--ink-secondary);">免 VPN 登入、當 5 服務 OIDC 中心、免私鑰短效 SSH</div>
+            </div>
+          </div>
+          <div class="card good" style="flex-direction: row; align-items: center; gap: 0.78rem; padding: 0.72rem 0.96rem;">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <div>
+              <div style="font-size: 0.92rem; font-weight: 760; color: var(--good);">機房徹底「隱身」公網</div>
+              <div style="font-size: 0.79rem; color: var(--ink-secondary);">對外 0 個開放 Port，省下公有雲 LB 與硬體防火牆</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Illustrated Architecture Diagram with Icons -->
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 302" role="img" aria-label="Cloudflare 全球邊緣與零信任架構圖：左方區分團隊開發者（通過）與外部 DDoS、機器人及惡意掃描（被擋下）；中央為 Cloudflare 標誌與四項工具（DNS 與防護加速、Access 門禁與 OIDC/網頁 SSH、Tunnel 內網專線、Origin CA 15 年憑證）；右方透過由內往外主動建立的加密通道連接完全隱身的 OpenStack 機房（K8s 與 Bastion）。">
+            <defs>
+              <marker id="cf2-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="cf2-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+              <marker id="cf2-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--danger)"></path>
+              </marker>
+            </defs>
+
+            <!-- Left Top: Authorized Developer -->
+            <rect x="14" y="42" width="136" height="92" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"></rect>
+            <!-- Laptop icon -->
+            <g transform="translate(66, 52)" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="2" width="26" height="17" rx="2"></rect>
+              <line x1="0" y1="22" x2="32" y2="22"></line>
+            </g>
+            <text x="82" y="96" text-anchor="middle" font-size="13" font-weight="750" fill="var(--ink)">團隊開發者</text>
+            <text x="82" y="116" text-anchor="middle" font-size="11.5" fill="var(--accent)">*.dough-ops.com</text>
+            <line x1="150" y1="88" x2="196" y2="88" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#cf2-b)"></line>
+            <text x="173" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">HTTPS</text>
+
+            <!-- Left Bottom: Blocked Internet Scans / Attackers -->
+            <rect x="14" y="166" width="136" height="92" rx="10" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.5"></rect>
+            <!-- Alert / Shield X icon -->
+            <g transform="translate(69, 177)" stroke="var(--danger)" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13" cy="13" r="11"></circle>
+              <line x1="9" y1="9" x2="17" y2="17"></line>
+              <line x1="17" y1="9" x2="9" y2="17"></line>
+            </g>
+            <text x="82" y="222" text-anchor="middle" font-size="12.5" font-weight="750" fill="var(--danger)">DDoS · 機器人</text>
+            <text x="82" y="242" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">WAF 與門禁擋下</text>
+            <line x1="150" y1="212" x2="188" y2="212" stroke="var(--danger)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#cf2-d)"></line>
+            <!-- Red stop bar -->
+            <line x1="194" y1="196" x2="194" y2="228" stroke="var(--danger)" stroke-width="3.2" stroke-linecap="round"></line>
+
+            <!-- Center: Cloudflare Cloud Container -->
+            <rect x="200" y="12" width="458" height="278" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"></rect>
+
+            <!-- Cloudflare Official-Style Orange Cloud Icon + Title -->
+            <g transform="translate(218, 23)">
+              <rect x="0" y="0" width="38" height="26" rx="6" fill="#F6821F"></rect>
+              <path d="M26.5 18.8H11.8a3.6 3.6 0 0 1-.4-7.2 5.4 5.4 0 0 1 10.4-1.2 4.1 4.1 0 0 1 4.7 8.4z" fill="#FFFFFF"></path>
+            </g>
+            <text x="266" y="42" font-size="15.5" font-weight="800" fill="var(--ink)">Cloudflare 全球邊緣 × Zero Trust</text>
+
+            <!-- Tool 1: DNS + Security & Cache -->
+            <rect x="218" y="62" width="198" height="96" rx="9" fill="var(--surface)" stroke="var(--accent-border)" stroke-width="1.4"></rect>
+            <g transform="translate(230, 74)" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="9"></circle>
+              <line x1="2" y1="11" x2="20" y2="11"></line>
+              <path d="M11 2a13 13 0 0 1 3.5 9 13 13 0 0 1-3.5 9 13 13 0 0 1-3.5-9A13 13 0 0 1 11 2z"></path>
+            </g>
+            <text x="258" y="90" font-size="13" font-weight="780" fill="var(--ink)">① DNS + 基礎防護</text>
+            <text x="230" y="117" font-size="12" fill="var(--ink-secondary)">藏住真 IP ＋ 自動 HTTPS</text>
+            <text x="230" y="137" font-size="12" fill="var(--ink-secondary)">DDoS · WAF · 分層快取</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="416" y1="110" x2="436" y2="110" stroke="var(--accent)" stroke-width="2" marker-end="url(#cf2-b)"></line>
+
+            <!-- Tool 2: Zero Trust Access -->
+            <rect x="440" y="62" width="202" height="96" rx="9" fill="var(--accent-solid)"></rect>
+            <g transform="translate(451, 74)" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 21s7-3.5 7-9V5l-7-3-7 3v7c0 5.5 7 9 7 9z"></path>
+              <path d="m8 11 2 2 4-4"></path>
+            </g>
+            <text x="478" y="90" font-size="13" font-weight="780" fill="var(--accent-on-solid)">② Access 門禁 / OIDC</text>
+            <text x="452" y="117" font-size="12" fill="var(--accent-on-solid-muted)">驗 GitHub · 當 5 服務 OIDC</text>
+            <text x="452" y="137" font-size="12" fill="var(--accent-on-solid-muted)">核發短效憑證開網頁 SSH</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="541" y1="158" x2="541" y2="176" stroke="var(--accent)" stroke-width="2" marker-end="url(#cf2-b)"></line>
+
+            <!-- Tool 3: Cloudflare Tunnel -->
+            <rect x="440" y="180" width="202" height="94" rx="9" fill="var(--surface)" stroke="var(--accent-border)" stroke-width="1.4"></rect>
+            <g transform="translate(451, 192)" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 16v-4a8 8 0 0 1 16 0v4"></path>
+              <path d="M7 16v-3a4 4 0 0 1 8 0v3"></path>
+              <line x1="1" y1="18" x2="21" y2="18"></line>
+            </g>
+            <text x="478" y="208" font-size="13" font-weight="780" fill="var(--accent)">③ Tunnel 專線</text>
+            <text x="452" y="234" font-size="12" fill="var(--ink-secondary)">對接機房主動外連通道</text>
+            <text x="452" y="254" font-size="12" fill="var(--ink-secondary)">穿透內網，防火牆零開洞</text>
+
+            <!-- Tool 4: Origin CA -->
+            <rect x="218" y="180" width="198" height="94" rx="9" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"></rect>
+            <g transform="translate(230, 192)" stroke="var(--good)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="16" height="16" rx="2"></rect>
+              <path d="M7 8h8M7 12h5"></path>
+              <circle cx="15" cy="15" r="3" fill="var(--surface)"></circle>
+            </g>
+            <text x="258" y="208" font-size="13" font-weight="780" fill="var(--ink)">④ Origin CA 憑證</text>
+            <text x="230" y="234" font-size="12" fill="var(--ink-secondary)">自動核發 15 年機房憑證</text>
+            <text x="230" y="254" font-size="12" fill="var(--ink-secondary)">讓通道內也全程加密</text>
+
+            <!-- Dashed link Origin CA -> Tunnel -->
+            <line x1="416" y1="227" x2="436" y2="227" stroke="var(--good)" stroke-width="1.7" stroke-dasharray="4 3"></line>
+
+            <!-- Encrypted Outbound Pipe -->
+            <line x1="658" y1="227" x2="744" y2="227" stroke="var(--good)" stroke-width="3.2" marker-start="url(#cf2-g)" marker-end="url(#cf2-g)"></line>
+            <!-- Lock badge on pipe -->
+            <rect x="686" y="184" width="30" height="30" rx="15" fill="var(--good-soft)" stroke="var(--good-border)" stroke-width="1.4"></rect>
+            <g transform="translate(693, 190)" stroke="var(--good)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="8" width="12" height="8" rx="1.5"></rect>
+              <path d="M5 8V5a3 3 0 0 1 6 0v3"></path>
+            </g>
+            <text x="701" y="249" text-anchor="middle" font-size="11.5" font-weight="750" fill="var(--good)">由內往外加密連</text>
+            <text x="701" y="267" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">0 個 Inbound Port</text>
+
+            <!-- Right: OpenStack Private Cloud -->
+            <rect x="750" y="34" width="196" height="236" rx="14" fill="var(--good-soft)" stroke="var(--good-border)" stroke-width="1.8"></rect>
+            <text x="848" y="64" text-anchor="middle" font-size="14" font-weight="800" fill="var(--good)">OpenStack 私有雲</text>
+            <text x="848" y="85" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">完全隱身在內網後方</text>
+
+            <!-- K8s box with icon -->
+            <rect x="766" y="102" width="164" height="68" rx="8" fill="var(--surface)" stroke="var(--good-border)"></rect>
+            <g transform="translate(778, 114)" stroke="var(--accent)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 2 20 7 20 17 11 22 2 17 2 7 11 2"></polygon>
+              <circle cx="11" cy="12" r="3"></circle>
+            </g>
+            <text x="808" y="130" font-size="13" font-weight="750" fill="var(--ink)">K8s 叢集</text>
+            <text x="778" y="156" font-size="11.5" fill="var(--ink-secondary)">Grafana · ArgoCD · App</text>
+
+            <!-- Bastion box with icon -->
+            <rect x="766" y="184" width="164" height="68" rx="8" fill="var(--surface)" stroke="var(--good-border)"></rect>
+            <g transform="translate(778, 196)" stroke="var(--good)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="18" height="7" rx="1.5"></rect>
+              <rect x="2" y="13" width="18" height="7" rx="1.5"></rect>
+              <line x1="6" y1="6.5" x2="6.01" y2="6.5"></line>
+              <line x1="6" y1="16.5" x2="6.01" y2="16.5"></line>
+            </g>
+            <text x="808" y="212" font-size="13" font-weight="750" fill="var(--ink)">Bastion 主機</text>
+            <text x="778" y="238" font-size="11.5" fill="var(--ink-secondary)">GitLab · Vault · Web SSH</text>
+          </svg>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁重點幫聽眾建立「為什麼 Cloudflare 很強」的直覺：它不是普通的反向代理，而是把全球 330+ 城市邊緣網路、DDoS 防護、基礎 WAF、機器人防護、DNS、免 VPN 門禁（Access ＋ OIDC ＋ 免私鑰網頁 SSH）、穿透內網專線（Tunnel）跟 15 年憑證（Origin CA）整合成一站式服務，直接替我們省掉一整排傳統機房硬體設備。順口提一下：dough-ops.com 是為了讓整套平台有統一門面、不用大家改 hosts 或背 IP，特別自購註冊下來代表 DoughOps 的專屬網域，並交給 Cloudflare 託管。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: HOW CLOUDFLARE ACCESS WORKS ==================== -->
+    <section class="slide" data-title="Cloudflare Access 怎麼驗證登入？我們不是直連網站" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 零信任驗證</span> 登入運作原理</div>
+        <h2>你打開網址時發生了什麼？關鍵觀念：我們「不是」直接連到目標網站</h2>
+        <p class="slide-sub">在還沒證明你是團隊成員之前，機房裡的 Grafana、GitLab 或 ArgoCD 連一個封包都收不到。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 228" role="img" aria-label="Cloudflare Access 五步登入流程：1. 瀏覽器輸入網址連到 Cloudflare Edge；2. 沒通行證時直接在邊緣攔截並重導登入頁；3. 跳轉 GitHub 驗證是否為 doughops 組織成員；4. 驗證通過後 Cloudflare 簽發 24 小時 Cookie 與身分標頭；5. 最後才經由 Tunnel 轉發給機房內的目標網站。">
+            <defs>
+              <marker id="a10x-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="a10x-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--warn)"></path>
+              </marker>
+              <marker id="a10x-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+            </defs>
+
+            <!-- 4 Actors -->
+            <rect x="16" y="16" width="166" height="60" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"></rect>
+            <text x="99" y="42" text-anchor="middle" font-size="14" font-weight="750" fill="var(--accent)">① 你的瀏覽器</text>
+            <text x="99" y="63" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">輸入 grafana.dough-ops.com</text>
+
+            <rect x="268" y="16" width="220" height="60" rx="8" fill="var(--accent-solid)"></rect>
+            <text x="378" y="42" text-anchor="middle" font-size="14" font-weight="750" fill="var(--accent-on-solid)">② Cloudflare Edge (Access)</text>
+            <text x="378" y="63" text-anchor="middle" font-size="12" fill="var(--accent-on-solid-muted)">大門守衛 · 先擋下來驗身分</text>
+
+            <rect x="572" y="16" width="166" height="60" rx="8" fill="var(--warn-soft)" stroke="var(--warn-border)" stroke-width="1.5"></rect>
+            <text x="655" y="42" text-anchor="middle" font-size="14" font-weight="750" fill="var(--warn)">③ GitHub 帳號</text>
+            <text x="655" y="63" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">確認屬於 doughops 組織</text>
+
+            <rect x="780" y="16" width="164" height="60" rx="8" fill="var(--good-soft)" stroke="var(--good-border)" stroke-width="1.5"></rect>
+            <text x="862" y="42" text-anchor="middle" font-size="14" font-weight="750" fill="var(--good)">④ 機房目標網站</text>
+            <text x="862" y="63" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">躲在內網 · 不暴露公網</text>
+
+            <!-- Flow Lanes -->
+            <line x1="99" y1="76" x2="99" y2="216" stroke="var(--border-strong)" stroke-dasharray="4 3"></line>
+            <line x1="378" y1="76" x2="378" y2="216" stroke="var(--border-strong)" stroke-dasharray="4 3"></line>
+            <line x1="655" y1="76" x2="655" y2="216" stroke="var(--border-strong)" stroke-dasharray="4 3"></line>
+            <line x1="862" y1="76" x2="862" y2="216" stroke="var(--border-strong)" stroke-dasharray="4 3"></line>
+
+            <!-- Step 1 -->
+            <line x1="99" y1="104" x2="372" y2="104" stroke="var(--accent)" stroke-width="2" marker-end="url(#a10x-b)"></line>
+            <text x="236" y="97" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">1. 請求先打到 Cloudflare（不是打給機房 IP）</text>
+
+            <!-- Step 2 -->
+            <line x1="378" y1="136" x2="649" y2="136" stroke="var(--warn)" stroke-width="2" marker-end="url(#a10x-w)"></line>
+            <text x="514" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="var(--warn)">2. 沒通行證 → 擋在門外，導向 GitHub 登入驗證</text>
+
+            <!-- Step 3 -->
+            <line x1="655" y1="168" x2="105" y2="168" stroke="var(--accent)" stroke-width="2" marker-end="url(#a10x-b)"></line>
+            <text x="380" y="161" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">3. 驗證通過 → Cloudflare 寫入 24 小時通行 Cookie（CF_Authorization）並導回原網址</text>
+
+            <!-- Step 4 -->
+            <line x1="99" y1="202" x2="372" y2="202" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a10x-g)"></line>
+            <line x1="378" y1="202" x2="856" y2="202" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a10x-g)"></line>
+            <text x="617" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="var(--good)">4. 憑證有效！補上身分簽章 Header，這才經 Tunnel 轉發給目標網站</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card subtle">
+            <div class="card-eyebrow">這套流程帶來的好處 1 · 安全隔離</div>
+            <h3 class="card-title">陌生人連目標網站的登入頁都看不到</h3>
+            <p>未經授權的掃描或攻擊在 Cloudflare 邊緣就被直接擋掉，機房裡的 Grafana、GitLab、Vault 完全不暴露在公網上。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">這套流程帶來的好處 2 · 登入一次通全站</div>
+            <h3 class="card-title">一張 Cookie 通用整個 <code>*.dough-ops.com</code></h3>
+            <p>24 小時內開其他平台服務不用重登；且 Cloudflare 會把簽章過的身分（JWT）帶給後端，讓 Dashboard 等服務能自動認出你是誰。</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁是幫大家建立「反向代理式零信任（Identity-Aware Proxy）」的畫面感：很多人以為點網址就是直接連進我們的 OpenStack 主機，其實不是——你的瀏覽器連到的是 Cloudflare Edge，未登入前機房完全收不到封包；登入過 GitHub 拿到 CF_Authorization Cookie 後，Cloudflare 才會把你的請求經由 Tunnel 轉給後端服務。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: INGRESS & CLOUDFLARE TUNNEL ==================== -->
+    <section class="slide" data-title="沒有公網 IP，外面怎麼連進私有雲？" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 網路入口</span> 對外連線設計</div>
+        <h2>私有雲不開對外防火牆 Port，瀏覽器怎麼連進來？</h2>
+        <p class="slide-sub">我們不從外面開洞連進來，而是讓內部的機器透過 <strong>Cloudflare Tunnel 主動向外打通加密連線</strong>。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 215" role="img" aria-label="瀏覽器先連到 Cloudflare 驗證身分，再分別透過兩條由內往外建立的加密通道：上方通道連進 K8s 的共用 Istio 入口，下方通道獨立連進 Bastion 的四個管理服務。">
+            <defs>
+              <marker id="a9-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="a9-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+            </defs>
+
+            <rect x="16" y="68" width="142" height="78" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"></rect>
+            <text x="87" y="100" text-anchor="middle" font-size="14" font-weight="750" fill="var(--accent)">你的瀏覽器</text>
+            <text x="87" y="123" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">打開 *.dough-ops.com</text>
+            <line x1="158" y1="107" x2="196" y2="107" stroke="var(--accent)" stroke-width="2" marker-end="url(#a9-b)"></line>
+
+            <rect x="200" y="50" width="214" height="114" rx="9" fill="var(--accent-solid)"></rect>
+            <text x="307" y="84" text-anchor="middle" font-size="14.5" font-weight="750" fill="var(--accent-on-solid)">Cloudflare 邊緣節點</text>
+            <text x="307" y="110" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">① 先檢查你是團隊成員</text>
+            <text x="307" y="134" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">② 依網址決定走哪條通道</text>
+
+            <path d="M414,88 L452,88 L452,54 L486,54" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#a9-b)"></path>
+            <path d="M414,126 L452,126 L452,162 L486,162" fill="none" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a9-g)"></path>
+
+            <rect x="490" y="16" width="214" height="76" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"></rect>
+            <text x="597" y="45" text-anchor="middle" font-size="13.5" font-weight="750" fill="var(--accent)">通道一：連進 K8s 叢集</text>
+            <text x="597" y="68" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">叢集內主動往外連（2 份備援）</text>
+            <line x1="704" y1="54" x2="740" y2="54" stroke="var(--accent)" stroke-width="2" marker-end="url(#a9-b)"></line>
+
+            <rect x="744" y="16" width="200" height="76" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="844" y="45" text-anchor="middle" font-size="13.5" font-weight="750" fill="var(--ink)">共用 Istio 入口</text>
+            <text x="844" y="68" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">統一分流到 13 個叢集服務</text>
+
+            <rect x="490" y="124" width="214" height="76" rx="8" fill="var(--good-soft)" stroke="var(--good-border)"></rect>
+            <text x="597" y="153" text-anchor="middle" font-size="13.5" font-weight="750" fill="var(--good)">通道二：獨立連進 Bastion</text>
+            <text x="597" y="176" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">不經過 K8s，重灌叢集不斷線</text>
+            <line x1="704" y1="162" x2="740" y2="162" stroke="var(--good)" stroke-width="2" marker-end="url(#a9-g)"></line>
+
+            <rect x="744" y="124" width="200" height="76" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="844" y="153" text-anchor="middle" font-size="13.5" font-weight="750" fill="var(--ink)">Bastion 四大服務</text>
+            <text x="844" y="176" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">Web SSH · Vault · KC · GitLab</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card subtle">
+            <div class="card-eyebrow">為什麼用 Tunnel？</div>
+            <h3 class="card-title">對外完全不開 Port，更安全也省 IP</h3>
+            <p>整個環境只配 1 個對外 IP 給 SSH 備用；其他網頁服務全靠內部主動往外連線，不用開防火牆也不需要公有雲 LB。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">為什麼要拆成兩條通道？</div>
+            <h3 class="card-title">把 K8s 跟管理主機的故障隔離</h3>
+            <p>如果全走同一條通道，重灌 K8s 時連 GitLab 跟 Vault 都會斷線；拆成兩條後，叢集再怎麼折騰，管理介面照常開得起來。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">為什麼共用一座 Istio 入口？</div>
+            <h3 class="card-title">新服務上線免改 DNS、免手動裝憑證</h3>
+            <p>所有 <code>*.dough-ops.com</code> 流量先由同一座 <code>istio/k8s-gateway</code> 接住（內建 15 年自動續約憑證），你只要寫轉發規則就能上線。</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2.5 分鐘】這頁直接回應最核心的疑問：先講「為什麼不開對外 Port」（因為我們在私有雲沒有託管 LB，也不想把一堆 Port 暴露在公網），再講「所以我們讓裡面的機器主動透過 Cloudflare Tunnel 連出去」，最後點出「拆兩條是為了故障隔離、共用 Istio 入口是為了讓大家上線不用自己管 DNS 跟憑證」。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: POD NETWORKING & IBGP ==================== -->
+    <section class="slide" data-title="跨節點的 Pod 怎麼互相連線？" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 叢集底層網路</span> 模擬真實機房三層網路</div>
+        <h2>不同機器上的 Pod 怎麼找到彼此？我們用機房級路由，不包虛擬隧道</h2>
+        <p class="slide-sub">一般教學會用 VXLAN 把封包二次打包；但真實機房為了效能與排錯，會直接靠 BGP 交換路由表。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 225" role="img" aria-label="ap-0001 上的來源 Pod 發送封包給 ap-0002 上的目的 Pod，透過 FRR iBGP 路由表送往 tor 交換器，再以原生 Pod IP 直接轉發到 ap-0002，不經過 VXLAN 封裝。">
+            <defs>
+              <marker id="a10-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="a10-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+            </defs>
+
+            <!-- TOR -->
+            <rect x="255" y="10" width="450" height="62" rx="9" fill="var(--accent-solid)"></rect>
+            <text x="480" y="36" text-anchor="middle" font-size="14" font-weight="750" fill="var(--accent-on-solid)">tor 交換路由器（10.10.0.10 · AS 65000）</text>
+            <text x="480" y="57" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">蒐集每台節點的 Pod 網段，集中幫全場轉發封包</text>
+
+            <!-- Arrows -->
+            <path d="M210,122 L210,41 L250,41" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#a10-b)"></path>
+            <text x="198" y="78" text-anchor="end" font-size="12.5" font-weight="700" fill="var(--accent)">① 查 BGP 路由交給 tor</text>
+
+            <path d="M705,41 L750,41 L750,118" fill="none" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a10-g)"></path>
+            <text x="762" y="78" text-anchor="start" font-size="12.5" font-weight="700" fill="var(--good)">② 原生 Pod IP 直接送達</text>
+
+            <!-- Node A -->
+            <rect x="24" y="124" width="418" height="90" rx="9" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="42" y="148" font-size="13.5" font-weight="750" fill="var(--ink)">節點 ap-0001（分配到 172.16.3.0/24）</text>
+            <rect x="42" y="158" width="180" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"></rect>
+            <text x="132" y="185" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">來源 Pod：172.16.3.10</text>
+            <rect x="234" y="158" width="190" height="44" rx="6" fill="var(--surface)" stroke="var(--border)"></rect>
+            <text x="329" y="185" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">Cilium eBPF ＋ FRR 宣告網段</text>
+
+            <!-- Node B -->
+            <rect x="518" y="124" width="418" height="90" rx="9" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="536" y="148" font-size="13.5" font-weight="750" fill="var(--ink)">節點 ap-0002（分配到 172.16.4.0/24）</text>
+            <rect x="536" y="158" width="190" height="44" rx="6" fill="var(--surface)" stroke="var(--border)"></rect>
+            <text x="631" y="185" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">Cilium 直接轉入本機容器</text>
+            <rect x="738" y="158" width="180" height="44" rx="6" fill="var(--good-soft)" stroke="var(--good-border)"></rect>
+            <text x="828" y="185" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--good)">目的 Pod：172.16.4.20</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card subtle">
+            <div class="card-eyebrow">不用 VXLAN 虛擬隧道</div>
+            <h3 class="card-title">少一層封包打包，排錯直接看真 IP</h3>
+            <p>每台節點自動拿到一段 <code>/24</code> Pod IP，透過 FRR 跟 <code>tor</code> 交換路由，跨節點封包直接送達，不用額外封裝。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">用 Cilium eBPF 取代 kube-proxy</div>
+            <h3 class="card-title">告別冗長 iptables，效能與觀測雙贏</h3>
+            <p>傳統 <code>kube-proxy</code> 靠大量 iptables 規則轉發，服務一多就變慢；我們改由 Cilium 在核心層用 eBPF 處理，還能即時畫出封包流。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">為什麼業務網要關 Port Security？</div>
+            <h3 class="card-title">避免 OpenStack 底層誤殺正常封包</h3>
+            <p>OpenStack 預設會檢查每個連線的進出路徑是否對稱；在路由轉發或 DSR 實驗下會被誤判丟包，所以只在業務網關閉它。</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2.5 分鐘】這頁把原本讓人困惑的三個名詞全部翻成白話：① 為什麼不包 VXLAN（就像寄信直接寫真實地址，不用再套一個外層信封）；② 為什麼拿掉 kube-proxy（改用 Cilium eBPF，速度快又能用 Hubble 看封包）；③ 為什麼關 Port Security（OpenStack 虛擬交換器的連線追蹤會誤殺非對稱路由封包）。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: STORAGE & CSI ==================== -->
+    <section class="slide" data-title="Pod 重啟資料就會不見，平台怎麼做持久儲存？" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 持久化儲存</span> NFS ＋ CSI Driver</div>
+        <h2>容器天生是短命的：開發者要存資料時，平台怎麼接手？</h2>
+        <p class="slide-sub">你只要在 YAML 裡寫一份 <code>PVC</code> 申請空間，平台的儲存驅動就會自動在 Bastion 的 100GB NVMe 開好目錄並掛給 Pod。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-eyebrow">選型一 · nfs-csi</div>
+            <h3 class="card-title">刪掉 PVC 就順便清目錄</h3>
+            <p>支援多台節點同時讀寫（<strong>RWX</strong>），適合可以隨時重新產生的資料，例如內網靜態文件站（<code>docs-site</code>）。</p>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">選型二 · nfs-csi-retain</div>
+            <h3 class="card-title">刪掉 PVC 仍保留實體目錄</h3>
+            <p>適合一般持久化需求，能防止叢集運作期間不小心誤刪 PVC 把資料一起清掉。</p>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">選型三 · 固定目錄靜態 PV</div>
+            <h3 class="card-title">唯一能撐過整套叢集重灌的做法</h3>
+            <p>綁定固定路徑，就算清空 etcd 重灌，重建後照樣自動接回原資料——Grafana、Prometheus、Alertmanager 都用這個模式。</p>
+          </div>
+        </div>
+
+        <div class="takeaway-bar warn">
+          <div><strong>安全性防呆：</strong>我們在 Cilium 設了一條全叢集網路規則，<strong>只放行 CSI 儲存元件連線到 Bastion 的 NFS（TCP 2049）</strong>，防止一般業務 Pod 繞過 K8s 自己連上去偷讀別人的目錄。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】重點幫大家區分三種儲存怎麼選，特別解釋一下「為什麼 Retain 擋不住整套重灌」：因為動態建立的目錄名字是隨機的，叢集重建清空 etcd 後就認不得舊目錄；所以監控三巨頭改用固定路徑的靜態 PV。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: CERTS & SECRETS ==================== -->
+    <section class="slide" data-title="憑證自動續約與密碼不進 Git" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 憑證與機密</span> 安全自動化</div>
+        <h2>兩件最容易出包的手動活：TLS 憑證到期、把密碼寫進 Git</h2>
+        <p class="slide-sub">在 DoughOps，這兩件事都交給叢集裡的自動化控制器（Operator）處理，開發者不用人工介入。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-eyebrow">自動化一 · 憑證免人工換發</div>
+            <h3 class="card-title">cert-manager 自動申請 15 年萬用字元憑證</h3>
+            <ul class="clean-list">
+              <li>由叢集內的 <code>cert-manager</code> 搭配 Cloudflare Origin CA Issuer 運作</li>
+              <li>自動簽發 <code>*.dough-ops.com</code> 15 年期憑證，寫進 Istio 共用 Secret</li>
+              <li>從 Cloudflare 到叢集入口全程嚴格加密（Full strict TLS），到期前會自動續約</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">自動化二 · 密碼永遠不進 Git</div>
+            <h3 class="card-title">Vault 集中保管 ＋ VSO 自動同步成 K8s Secret</h3>
+            <ul class="clean-list">
+              <li>所有敏感密碼統一存進 Bastion 上的 <strong>HashiCorp Vault</strong>（重灌會自動解封）</li>
+              <li>你在自己的 Namespace 寫一份 <code>VaultStaticSecret</code>，<strong>VSO</strong> 每小時會自動把機密同步成原生 K8s Secret</li>
+              <li>平台已預建共用授權 <code>k8s-shared</code>，不用每次開新專案就找人設 Vault 權限</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar good">
+          <div><strong>對開發者的好處：</strong>你的 Git Repo 裡完全不需要放任何明文密碼或加密檔；想改密碼只要去 <code>vault.dough-ops.com</code> 更新，叢集就會自動同步。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】這頁強調「開發者不用管的事」：不用申請憑證、不用擔心忘記續約、不用煩惱密碼要怎麼加密進 Git。只要記住密碼放 Vault，YAML 寫 VaultStaticSecret 就好。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: UNIFIED SSO ==================== -->
+    <section class="slide" data-title="一個 GitHub 帳號怎麼登入全平台 17 個服務？" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 統一身分驗證</span> Single Sign-On</div>
+        <h2>一個 GitHub 帳號通行全場：依服務需求分成三層接法</h2>
+        <p class="slide-sub">最外層統一由 Cloudflare Access 檢查你是不是 <code>doughops</code> 成員；進去之後，看服務需不需要辨識個人身分。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-eyebrow">第 1 層 · 外層守門即可</div>
+            <h3 class="card-title">過了 Access 就直接用</h3>
+            <p>這類工具本身不需要區分「誰是誰」，只要確認是團隊成員就全功能開放，維護最單純。</p>
+            <div class="tag-row">
+              <span class="tag">Hubble</span>
+              <span class="tag">Prometheus</span>
+              <span class="tag">Alertmanager</span>
+              <span class="tag">文件站 / 展示頁</span>
+            </div>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">第 2 層 · 平台工具自動帶身分</div>
+            <h3 class="card-title">打開網頁自動以個人身分登入</h3>
+            <ul class="clean-list">
+              <li><strong>Grafana / Vault / GitLab</strong>：直接對接 Access OIDC</li>
+              <li><strong>ArgoCD</strong>：透過內建 Dex，把原本 5 分鐘過期的 Token 延長到 1 年</li>
+              <li><strong>K8s Dashboard</strong>：由 Istio 把登入憑證轉送給 apiserver 驗權</li>
+            </ul>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">第 3 層 · 你自己寫的服務</div>
+            <h3 class="card-title">直接接 Keycloak 或 Dex，免碰 Cloudflare</h3>
+            <p>團隊自己寫的 App 想加登入功能，不用去改 Cloudflare 設定，平台已經放好 <strong>3 個現成範例</strong>可直接照抄：</p>
+            <div class="tag-row">
+              <span class="tag good">經 Dex 代理</span>
+              <span class="tag good">oauth2-proxy 直連</span>
+              <span class="tag good">Python 原生實作</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="takeaway-bar warn">
+          <div><strong>細節解惑（機器怎麼過登入頁？）：</strong>ArgoCD 拉 GitLab 或程式抓 OIDC 設定時沒有瀏覽器 Cookie。我們只針對 <code>*.git/*</code>、<code>/api/v4/*</code> 與 <code>/realms/doughops/*</code> 開<strong>路徑級放行</strong>，管理後台依然鎖在 Access 後面。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁可以特別講一下第 2 層的 ArgoCD 小故事（Cloudflare SaaS Token 固定 5 分鐘且沒有 refresh token，如果直連每 5 分鐘就會被踢出，所以靠 ArgoCD 內建 Dex 延長到 1 年）以及底下的路徑級 Bypass，這些都是真實企業環境會遇到的問題。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14: OBSERVABILITY ==================== -->
+    <section class="slide" data-title="宣告式監控與即時封包透視" data-section="PART 03 · Cloudflare、網路、儲存與身分">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 03 · 監控與可觀測性</span> 指標、告警與封包流</div>
+        <h2>監控不只是開 Grafana 看圖：新服務上線怎麼自動納入監控？</h2>
+        <p class="slide-sub">結合 Prometheus Operator 的宣告式管理，以及 Cilium Hubble 的即時網路透視。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-eyebrow">指標與告警 · Prometheus Operator</div>
+            <h3 class="card-title">不用改主設定檔，補一份 YAML 就自動收指標</h3>
+            <ul class="clean-list">
+              <li>節點 CPU/記憶體（<code>node-exporter</code>）與 K8s 物件狀態開箱就已開始收集</li>
+              <li>你部署自己的服務後，只要多交一份 <code>ServiceMonitor</code>，Prometheus 就會自動去抓你的 <code>/metrics</code></li>
+              <li>想加自訂告警就寫 <code>PrometheusRule</code>，資料與儀表板靠靜態 PV 跨重灌保留</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">網路透視 · Cilium Hubble UI</div>
+            <h3 class="card-title">比進機器下 <code>tcpdump</code> 快十倍的排錯介面</h3>
+            <ul class="clean-list">
+              <li>直接打開 <code>hubble.dough-ops.com</code>，即時畫出每個 Namespace 裡誰在呼叫誰</li>
+              <li>連不通時，畫面直接標出<strong>哪個封包被丟掉、撞到哪條防火牆規則</strong></li>
+              <li>練習寫 NetworkPolicy 時，一邊套規則、一邊在畫面看放行與阻擋結果</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar">
+          <div><strong>日常操作工具：</strong>除了網頁介面，透過瀏覽器打開 <code>ssh.dough-ops.com</code> 進 Bastion，裡面已經預裝好 <code>k9s</code>、<code>kubectl</code>（簡寫 <code>k</code>）與 <code>helm</code>，隨時能看叢集狀態。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】這頁跟聽眾強調兩個亮點：① 傳統維運最煩的是每加一個服務就要去改 prometheus.yml 再重載，用 Prometheus Operator 只要跟著服務一起交一份 ServiceMonitor；② Hubble 非常適合現場 Demo，視覺化效果很好。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: DEV WORKFLOW OVERVIEW ==================== -->
+    <section class="slide" data-title="開發者上線全景：從寫完程式到打開網址" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 標準 GitOps 流程</div>
+        <h2>要把自己的服務放上來，從寫完程式到上線只要走這 4 步</h2>
+        <p class="slide-sub">程式碼、映像檔、部署設定全部留在團隊空間裡，不用散在各自電腦或個人 DockerHub。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="step-node">
+            <div class="step-num">STEP 01 · 放程式碼</div>
+            <div class="step-title">GitHub 組織或自架 GitLab</div>
+            <div class="step-desc">兩邊都可以放。自架 GitLab <code>doughops/</code> 全員預設 Owner，且 ArgoCD 已經先配好私有 Repo 讀取憑證。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 02 · 打包映像檔</div>
+            <div class="step-title">統一推往團隊 GHCR</div>
+            <div class="step-desc">無論用 GitHub Actions 還是 Bastion 的 GitLab Runner，都統一推到 <code>ghcr.io/doughops/&lt;app&gt;</code> 集中管理。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 03 · 交給 ArgoCD</div>
+            <div class="step-title">Git 改完，叢集自動同步</div>
+            <div class="step-desc">把部署清單交給 ArgoCD 監看。要長期留著的服務，寫進 <code>argocd_applications</code>，重灌也會自動長回來。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 04 · 接軌平台能力</div>
+            <div class="step-title">自動帶 HTTPS、機密與儲存</div>
+            <div class="step-desc">掛上共用 Istio 入口、用 VSO 同步 Vault 機密、需要檔案共享就挑適合的 NFS 儲存策略。</div>
+          </div>
+        </div>
+
+        <div class="takeaway-bar good">
+          <div><strong>GitHub vs 自架 GitLab 怎麼挑？</strong>如果只想放公開 Repo，兩邊都開箱即用；如果是<strong>私有專案想讓 ArgoCD 立刻同步</strong>，放自架 GitLab <code>doughops/</code> 最省事（憑證已經幫你建好了）。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】進入第四段「平常怎麼用」。先把四個步驟串起來講清楚，順帶比較 GitHub 跟自架 GitLab 的差別（GitLab 私有 Repo 已經預建 argocd-gitlab-repo-creds，開完 Repo 直接能同步）。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 16: MINIMAL DEPLOY EXAMPLE ==================== -->
+    <section class="slide" data-title="實際看一次：上線設定有多短？" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 30 秒對外開放範例</div>
+        <h2>除了原本的 Deployment，只要多寫這兩段就能安全上線</h2>
+        <p class="slide-sub">左邊是實際 YAML，右邊對應每一段幫你省掉的麻煩事。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split">
+          <div class="code-box">
+            <div class="code-box-head">
+              <span>app-ingress-and-secret.yaml（精簡核心）</span>
+              <span>YAML</span>
+            </div>
+            <pre><code><span class="code-cm"># ① 讓 Istio 把網址轉到你的 Service</span>
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+spec:
+  <span class="code-hl">hosts: ["my-app.dough-ops.com"]</span>
+  <span class="code-hl">gateways: ["istio/k8s-gateway"]</span>
+  http:
+    - route:
+        - destination: { host: my-app, port: { number: 80 } }
+---
+<span class="code-cm"># ② 讓 VSO 把 Vault 密碼自動同步成 K8s Secret</span>
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+spec:
+  mount: secret
+  <span class="code-hl">path: my-app</span>
+  refreshAfter: 1h
+  destination: { name: my-app-secret, create: true }</code></pre>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.85rem; justify-content: center;">
+            <div class="card accent">
+              <div class="card-eyebrow">對應第 ① 段 · VirtualService</div>
+              <h3 class="card-title">免改 DNS、免辦憑證、自帶登入保護</h3>
+              <p>只要網址落在 <code>*.dough-ops.com</code> 並掛上共用的 <code>istio/k8s-gateway</code>，瀏覽器馬上就能透過 HTTPS 打開，且自動套上 Cloudflare Access 保護。</p>
+            </div>
+            <div class="card good">
+              <div class="card-eyebrow">對應第 ② 段 · VaultStaticSecret</div>
+              <h3 class="card-title">Pod 直接讀原生 Secret，完全不碰 Vault API</h3>
+              <p>先把機密存進 Vault 的 <code>secret/my-app</code>，VSO 就會自動在你的 Namespace 建好 K8s Secret，程式用原本的 <code>envFrom</code> 就能讀到。</p>
+            </div>
+            <div class="card subtle">
+              <div class="card-eyebrow">排錯小提醒</div>
+              <p>若 Namespace 開了 Istio Sidecar 注入，臨時起 <code>busybox</code> 排錯 Pod 時記得加上 <code>sidecar.istio.io/inject: "false"</code>，才不會被代理卡住。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2 分鐘】這頁帶著大家一行一行掃過兩個高亮區塊就好：只要填自己的子網域跟 Vault 路徑，底層最煩的 DNS、TLS 憑證、Zero Trust 閘門、機密同步全部自動接軌。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 17: PLATFORM MAINTENANCE ==================== -->
+    <section class="slide" data-title="改平台不用在筆電裝工具：Bastion 容器執行" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 維運與修改平台</span> 分離式 CD 與統一執行環境</div>
+        <h2>要改叢集或升級元件怎麼做？三條入口，統一由 Bastion 容器執行</h2>
+        <p class="slide-sub">我們把「寫自動化腳本的 Repo」跟「負責按下執行的 CD Repo」分開，所有人共用同一套容器環境，本機不用裝 Ansible。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 210" role="img" aria-label="三條修改平台入口：GitLab k8s-central-cd、GitHub run-playbook.yml 與筆電 scripts/ansible.sh，全部匯流進 Bastion 的統一 Ansible Runner 容器，經管理網更新全環境 10 台主機。">
+            <defs>
+              <marker id="a17-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+              <marker id="a17-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"></path>
+              </marker>
+            </defs>
+
+            <rect x="16" y="10" width="302" height="56" rx="8" fill="var(--accent-soft)" stroke="var(--accent-border)"></rect>
+            <text x="32" y="33" font-size="13.5" font-weight="750" fill="var(--accent)">① GitLab 網頁（k8s-central-cd）</text>
+            <text x="32" y="53" font-size="12" fill="var(--ink-secondary)">免 .env · 可跑單支 Playbook 或拆建 VM</text>
+
+            <rect x="16" y="77" width="302" height="56" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="32" y="100" font-size="13.5" font-weight="750" fill="var(--ink)">② GitHub Actions（run-playbook）</text>
+            <text x="32" y="120" font-size="12" fill="var(--ink-secondary)">免 .env · 網頁選分支跑單支 Playbook</text>
+
+            <rect x="16" y="144" width="302" height="56" rx="8" fill="var(--surface-subtle)" stroke="var(--border-strong)"></rect>
+            <text x="32" y="167" font-size="13.5" font-weight="750" fill="var(--ink)">③ 筆電腳本（scripts/ansible.sh）</text>
+            <text x="32" y="187" font-size="12" fill="var(--ink-secondary)">需 .env · 還沒 commit 就能先即時測試</text>
+
+            <line x1="318" y1="38" x2="386" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#a17-b)"></line>
+            <line x1="318" y1="105" x2="386" y2="105" stroke="var(--accent)" stroke-width="2" marker-end="url(#a17-b)"></line>
+            <line x1="318" y1="172" x2="386" y2="125" stroke="var(--accent)" stroke-width="2" marker-end="url(#a17-b)"></line>
+
+            <rect x="392" y="20" width="322" height="170" rx="10" fill="var(--accent-solid)"></rect>
+            <text x="553" y="50" text-anchor="middle" font-size="14.5" font-weight="750" fill="var(--accent-on-solid)">Bastion 統一容器執行層</text>
+            <text x="553" y="76" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">所有變更都在同一張乾淨映像檔裡執行</text>
+            <text x="553" y="106" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">• 同時常駐 GitLab 與 GitHub Runner</text>
+            <text x="553" y="132" text-anchor="middle" font-size="12.5" fill="var(--accent-on-solid-muted)">• 動態掛載解密密碼，跑完立刻清除</text>
+            <text x="553" y="160" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent-on-solid)">多人同時操作不打架 · 版本永遠一致</text>
+
+            <line x1="714" y1="105" x2="760" y2="105" stroke="var(--good)" stroke-width="2.2" marker-end="url(#a17-g)"></line>
+
+            <rect x="766" y="34" width="178" height="142" rx="10" fill="var(--good-soft)" stroke="var(--good-border)" stroke-width="1.5"></rect>
+            <text x="855" y="70" text-anchor="middle" font-size="14.5" font-weight="750" fill="var(--good)">全環境 10 台 VM</text>
+            <text x="855" y="98" text-anchor="middle" font-size="12.5" fill="var(--ink)">走管理網直連 SSH</text>
+            <text x="855" y="124" text-anchor="middle" font-size="12.5" fill="var(--ink-secondary)">38 個自動化 Roles</text>
+            <text x="855" y="150" text-anchor="middle" font-size="12" font-weight="650" fill="var(--good)">Terraform 狀態存 S3</text>
+          </svg>
+        </div>
+
+        <div class="takeaway-bar">
+          <div><strong>平常怎麼挑？</strong>想跑測試或更新現有設定，直接去 GitHub 或 GitLab 網頁按執行最方便；正在本機改 Role 還沒 commit，就用 <code>scripts/ansible.sh</code> 直接把目錄同步到 Bastion 試跑。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2.5 分鐘】講清楚這個設計解決了兩個老毛病：① 不會出現「我電腦上的 Ansible 版本跟你不同，你跑得過我跑不過」；② 不需要發 .env 給每個人，大家在 GitHub / GitLab 網頁點一下就能安全變更主機。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 18: FOUR REBUILD LEVELS ==================== -->
+    <section class="slide" data-title="弄壞了怎麼辦？依範圍挑最省時的重建方式" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 維運與修改平台</span> 四階重建策略</div>
+        <h2>真的把環境改壞了，不用動不動就砍全部：由小到大有 4 層復原</h2>
+        <p class="slide-sub">依照壞掉的範圍挑選對應層級，能省下大量等待重灌的時間。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card">
+            <div class="card-eyebrow">LEVEL 1 · 影響最小</div>
+            <h3 class="card-title">只重置 K8s 與網路</h3>
+            <p>執行 <code>kubeadm-reset</code> → 重跑 <code>kubeadm</code> 與 <code>cilium</code>。</p>
+            <p style="margin-top: auto;"><strong>適用時機：</strong>想改叢集 CIDR、或調整 K8s 次版本設定。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">LEVEL 2 · 保留 VM</div>
+            <h3 class="card-title">清空叢集並重開機</h3>
+            <p>執行 <code>decommission.yml</code>，再重跑 <code>k8s.yml</code>。</p>
+            <p style="margin-top: auto;"><strong>適用時機：</strong>K8s 叢集玩壞了，但底層 OpenStack VM 很健康。</p>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">LEVEL 3 · 只換 8 台</div>
+            <h3 class="card-title">重蓋 8 台 K8s VM</h3>
+            <p>在 GitLab <code>k8s-central-cd</code> 選 <code>destroy_vm</code> → <code>create_cluster</code>。</p>
+            <p style="margin-top: auto;"><strong>適用時機：</strong>作業系統層面弄亂了，但想保留 <code>tor</code> 與 Bastion 不中斷。</p>
+          </div>
+          <div class="card danger">
+            <div class="card-eyebrow">LEVEL 4 · 全環境重來</div>
+            <h3 class="card-title">全 10 台拆除重建</h3>
+            <p>在本機執行 <code>make teardown</code> → <code>make build</code>（自動保雙碟）。</p>
+            <p style="margin-top: auto;"><strong>適用時機：</strong>連底層網路、<code>tor</code>、Bastion 或 Cloudflare 都要從頭驗證。</p>
+          </div>
+        </div>
+
+        <div class="takeaway-bar good">
+          <div><strong>記住執行順序：</strong>全新建置一定是先跑 <code>bastion.yml</code>（13 步，不依賴 K8s）→ 再跑 <code>k8s.yml</code>（25 步），最後用 <code>smoke-test.yml</code> 做全自動健康檢查。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】這頁給大家吃一顆定心丸：因為有這四層退路，所以大家才敢大膽實驗。大部分情況用 Level 2 或 Level 3 就能在網頁上解決，不需要整套砍掉。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 19: SERVICE DIRECTORY ==================== -->
+    <section class="slide" data-title="最常用的網頁入口速查" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 常用入口</span> 馬上點開來用</div>
+        <h2>全部 17 個網頁服務裡，平常最常用的是這幾張門票</h2>
+        <p class="slide-sub">為了讓整套平台有統一門面、大家不用背 IP 或改 hosts，我們特別自購了專屬網域 <code>dough-ops.com</code> 代表 DoughOps——所有服務都掛在 <code>&lt;服務名&gt;.dough-ops.com</code> 底下，用同一個 GitHub 帳號登入。</p>
+      </div>
+      <div class="slide-body">
+        <table class="slide-table">
+          <thead>
+            <tr><th>分類</th><th>常用網址</th><th>做什麼用 / 你的權限</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>開發與部署</strong></td>
+              <td><code>gitlab.dough-ops.com</code> · <code>argocd.dough-ops.com</code></td>
+              <td>自架 GitLab（全員 Group Owner）與 ArgoCD GitOps（全員 Admin）</td>
+            </tr>
+            <tr>
+              <td><strong>機密與帳號</strong></td>
+              <td><code>vault.dough-ops.com</code> · <code>keycloak.dough-ops.com</code></td>
+              <td>Vault 機密庫（全員 Admin）與企業級身分中心（提供 3 個 SSO 範例站）</td>
+            </tr>
+            <tr>
+              <td><strong>監控與排錯</strong></td>
+              <td><code>grafana.dough-ops.com</code> · <code>hubble.dough-ops.com</code></td>
+              <td>Grafana 儀表板（Admin）、Prometheus/Alertmanager 與 Hubble 封包流</td>
+            </tr>
+            <tr>
+              <td><strong>管理與文件</strong></td>
+              <td><code>ssh.dough-ops.com</code> · <code>docs.dough-ops.com</code></td>
+              <td>瀏覽器直連 Bastion Web SSH（內建 <code>k9s</code>），以及 31 頁內網文件站</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="takeaway-bar">
+          <div><strong>完整清單去哪找？</strong>包含 23 項底層元件與全部 19 個網址（含 2 個公開 GitHub Pages 同步站），都收在「完整手冊」第 2 章，支援按 <code>/</code> 全文搜尋。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1 分鐘】這頁不用逐條念，可以當作過場頁，讓聽眾把幾個最常用的網址記下來，或者順手點開其中一兩個畫面切出去 Live Demo。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 20: GUARDRAILS ==================== -->
+    <section class="slide" data-title="刻意放寬的邊界與 9 條正式環境紅線" data-section="PART 05 · 紅線、動手試與 Q&A">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 05 · 設計取捨</span> 何時不能直接照搬？</div>
+        <h2>為了好學好用，我們刻意放寬了哪些邊界？搬上正式環境前必改什麼？</h2>
+        <p class="slide-sub">這套設定定位是「內部實戰平台」，<strong>不適合直接照搬到多租戶或要求零單點中斷的正式機房</strong>。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card warn">
+            <div class="card-eyebrow">信任與權限邊界（5 條刻意放寬）</div>
+            <h3 class="card-title">正式環境必須改回最小權限</h3>
+            <ul class="clean-list">
+              <li>全員共用一把加密 SSH 私鑰</li>
+              <li>Vault / ArgoCD / GitLab 全員高權限（ArgoCD Token 效期 1 年）</li>
+              <li>GitLab Runner 掛載主機 <code>docker.sock</code>，權限等同 Bastion Root</li>
+              <li>Vault 只有單一把解封金鑰，而且跟資料放在同一顆硬碟上</li>
+              <li>Hubble / Prometheus / Alertmanager 僅靠外層 Access 守門，內部不認人</li>
+            </ul>
+          </div>
+          <div class="card danger">
+            <div class="card-eyebrow">架構單點與資安地雷（4 條紅線）</div>
+            <h3 class="card-title">正式化與日常使用一定要注意</h3>
+            <ul class="clean-list">
+              <li><strong><code>tor</code> 是單點故障</strong>：這台一掛就同時斷路由與 API Server（正式機房要做成雙 TOR）</li>
+              <li>因 OpenStack 底層限制，業務網主機互連一律繞經 <code>tor</code></li>
+              <li><code>kubernetes-dashboard</code> 上游已停止維護，正式環境應汰換</li>
+              <li><strong><code>docs/</code> 推上 <code>main</code> 會自動公開到 GitHub Pages——絕對不要在文件裡寫任何密碼或 Token！</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="takeaway-bar">
+          <div><strong>如果未來要正式化，最優先改三件事：</strong>① 拆掉高權限與共用金鑰 → ② 升級雙 TOR ＋ 外部 KMS 解封 Vault → ③ 汰換 Dashboard 並追查底層網路限制。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 2.5 分鐘】這頁很重要：一方面建立正確的資安意識（尤其是最後一條：docs/ 推 main 會自動同步到公開的 GitHub Pages！），另一方面也能提前回答主管或資深工程師對高可用（tor 單點）和權限控管的疑問。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 21: HANDS-ON ==================== -->
+    <section class="slide" data-title="聽完就能動手試的 4 個小實驗" data-section="PART 05 · 紅線、動手試與 Q&A">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 05 · 立刻動手試</span> 實戰任務</div>
+        <h2>聽完今天這場分享，回去就可以立刻動手試的 4 件事</h2>
+        <p class="slide-sub">從最輕鬆的登入體驗，到親手把一台 Master 關機測故障轉移，挑一個最有興趣的開始。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card accent">
+            <div class="card-eyebrow">實驗 01 · 5 分鐘上手</div>
+            <h3 class="card-title">用一個 GitHub 帳號連開核心服務</h3>
+            <p>依序打開 <code>grafana</code>、<code>argocd</code>、<code>vault</code> 與 <code>hubble.dough-ops.com</code>，實際體會三層不同 SSO 接法與 3 個 Keycloak/Dex 範例。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">實驗 02 · 15 分鐘實作</div>
+            <h3 class="card-title">走完一次完整的 GitOps 服務上線</h3>
+            <p>把測試專案放進自架 GitLab <code>doughops/</code>，加上 <code>VirtualService</code> 與 <code>VaultStaticSecret</code>，透過 ArgoCD 同步到叢集。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">實驗 03 · 機房網路透視</div>
+            <h3 class="card-title">進 <code>tor</code> 親眼看真實 BGP 路由表</h3>
+            <p>打開 <code>ssh.dough-ops.com</code> 進 Bastion → 執行 <code>ssh 10.10.0.10 sudo vtysh -c "show ip bgp"</code>，對照每台節點分到的 <code>/24</code> Pod 網段。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">實驗 04 · 高可用演練</div>
+            <h3 class="card-title">關掉一台 Master，觀察自動切換</h3>
+            <p>停掉任一台 <code>ms-000x</code>，從 <code>10.10.0.10:8404</code> 看負載平衡狀態與 <code>k get nodes</code>，再跑一次 <code>smoke-test.yml</code> 驗證叢集照常運作。</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】如果現場有留時間做 Live Demo，這四個實驗就是現成的劇本：推薦現場示範實驗 03（ssh.dough-ops.com 查 BGP）或打開 hubble.dough-ops.com 看即時流量。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 22: CLOSING & Q&A ==================== -->
+    <section class="slide" data-title="結語與 Q&A" data-section="PART 05 · 紅線、動手試與 Q&A">
+      <div class="cover-wrap">
+        <div>
+          <div class="cover-badge">THANK YOU · Q&amp;A 時間</div>
+          <h1 style="margin-top: 0.7rem;">在 DoughOps，每個人都是使用者，<br>也都可以是平台維護者。</h1>
+          <p class="cover-lead">今天的簡報專注在講清楚「為什麼這樣做」；完整的指令、設定檔與排錯教學都整理在下面三個地方，隨時回來查。</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card accent">
+            <div class="card-eyebrow">SINGLE SOURCE OF TRUTH</div>
+            <h3 class="card-title"><a href="welcome-zh-prose.html">完整單頁技術手冊 →</a></h3>
+            <p>收錄全部 23 項元件、19 個入口篩選表、可複製 YAML 範本與全文搜尋。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">DEEP-DIVE DOCS</div>
+            <h3 class="card-title"><a href="index.html">31 頁多頁文件站 →</a></h3>
+            <p>依元件深入拆解網路封包路徑、FRR BGP、Cilium、Istio、Vault 與排錯紀錄。</p>
+          </div>
+          <div class="card">
+            <div class="card-eyebrow">SOURCE CODE</div>
+            <h3 class="card-title"><a href="https://github.com/DoughOps/terraform-k8s" target="_blank" rel="noopener">DoughOps/terraform-k8s →</a></h3>
+            <p>所有 Terraform、38 個 Ansible Roles、腳本與自動化 Workflow 的原始碼。</p>
+          </div>
+        </div>
+
+        <div class="cover-meta">
+          <span>歡迎提出任何問題或想法</span>
+          <span>Q&amp;A 快捷鍵：按 <code>G</code> 快速跳回任意一頁架構圖</span>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【預留 5–8 分鐘 Q&A】收尾感謝大家，直接開放提問。被問到細節時，按 G 可以一秒切回對應的架構圖、資料命運頁或紅線頁，或者直接點右上角「完整手冊」用 / 搜尋。
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notes-drawer" aria-label="講者備忘錄">
+    <div class="notes-label">講者備忘錄與時間節奏（僅供報告參考 · 按 N 隱藏）</div>
+    <div class="notes-content" id="notes-content"></div>
+  </aside>
+
+  <!-- Bottom Navigation -->
+  <footer class="deck-footer">
+    <div class="nav-controls">
+      <button type="button" class="nav-btn" id="btn-prev" aria-label="上一頁">← 上一頁</button>
+      <span class="slide-counter" id="slide-counter">1 / 24</span>
+      <button type="button" class="nav-btn" id="btn-next" aria-label="下一頁">下一頁 →</button>
+    </div>
+    <div class="footer-hints">
+      <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> 翻頁</span>
+      <span><kbd>N</kbd> 講者備忘</span>
+      <span><kbd>G</kbd> 總覽</span>
+      <span><kbd>D</kbd> 深淺色</span>
+      <span><kbd>F</kbd> 全螢幕</span>
+    </div>
+  </footer>
+
+  <!-- Overview Grid Modal -->
+  <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="投影片總覽">
+    <div class="overview-head">
+      <h3>投影片總覽（共 24 頁 · 點擊跳轉）</h3>
+      <button type="button" class="chrome-btn" id="btn-overview-close">關閉 <kbd>Esc</kbd></button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      let current = 0;
+
+      const elCounter = document.getElementById("slide-counter");
+      const elSection = document.getElementById("chrome-section");
+      const elProgress = document.getElementById("progress-fill");
+      const elNotes = document.getElementById("notes-content");
+      const btnPrev = document.getElementById("btn-prev");
+      const btnNext = document.getElementById("btn-next");
+      const btnNotes = document.getElementById("btn-notes");
+      const btnTheme = document.getElementById("btn-theme");
+      const btnOverview = document.getElementById("btn-overview");
+      const btnOverviewClose = document.getElementById("btn-overview-close");
+      const btnFs = document.getElementById("btn-fs");
+      const overviewModal = document.getElementById("overview-modal");
+      const overviewGrid = document.getElementById("overview-grid");
+
+      slides.forEach((s, idx) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "overview-item";
+        item.innerHTML = `
+          <div class="overview-num">${String(idx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}</div>
+          <div class="overview-title">${s.dataset.title || ""}</div>
+          <div class="overview-sub">${s.dataset.section || ""}</div>
+        `;
+        item.addEventListener("click", () => {
+          goTo(idx);
+          toggleOverview(false);
+        });
+        overviewGrid.appendChild(item);
+      });
+
+      function goTo(index, pushHash = true) {
+        current = Math.max(0, Math.min(total - 1, index));
+        slides.forEach((s, i) => s.classList.toggle("active", i === current));
+        elCounter.textContent = `${current + 1} / ${total}`;
+        elSection.textContent = slides[current].dataset.section || "";
+        elProgress.style.width = `${((current + 1) / total) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+
+        const noteEl = slides[current].querySelector(".slide-notes");
+        elNotes.textContent = noteEl ? noteEl.textContent.trim() : "本頁無額外講者備忘。";
+
+        Array.from(overviewGrid.children).forEach((el, i) => {
+          el.classList.toggle("current", i === current);
+        });
+
+        if (pushHash) {
+          history.replaceState(null, "", `#${current + 1}`);
+        }
+      }
+
+      function toggleNotes() {
+        const open = document.body.classList.toggle("notes-open");
+        btnNotes.classList.toggle("active", open);
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewModal.classList.contains("open");
+        overviewModal.classList.toggle("open", open);
+        btnOverview.classList.toggle("active", open);
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btnTheme.innerHTML = '深色 <kbd>D</kbd>';
+          localStorage.setItem("doughops-slides-theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btnTheme.innerHTML = '淺色 <kbd>D</kbd>';
+          localStorage.setItem("doughops-slides-theme", "dark");
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      btnPrev.addEventListener("click", () => goTo(current - 1));
+      btnNext.addEventListener("click", () => goTo(current + 1));
+      btnNotes.addEventListener("click", toggleNotes);
+      btnOverview.addEventListener("click", () => toggleOverview());
+      btnOverviewClose.addEventListener("click", () => toggleOverview(false));
+      btnTheme.addEventListener("click", toggleTheme);
+      btnFs.addEventListener("click", toggleFullscreen);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key;
+        if (overviewModal.classList.contains("open")) {
+          if (key === "Escape" || key.toLowerCase() === "g") {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+        if (key === "ArrowRight" || key === "PageDown" || key === " " || key.toLowerCase() === "j") {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (key === "ArrowLeft" || key === "PageUp" || key.toLowerCase() === "k") {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (key === "End") {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (key.toLowerCase() === "n") {
+          e.preventDefault();
+          toggleNotes();
+        } else if (key.toLowerCase() === "g") {
+          e.preventDefault();
+          toggleOverview(true);
+        } else if (key.toLowerCase() === "d") {
+          e.preventDefault();
+          toggleTheme();
+        } else if (key.toLowerCase() === "f") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      let touchStartX = null;
+      document.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) {
+          goTo(dx < 0 ? current + 1 : current - 1);
+        }
+        touchStartX = null;
+      }, { passive: true });
+
+      if (localStorage.getItem("doughops-slides-theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        btnTheme.innerHTML = '淺色 <kbd>D</kbd>';
+      }
+      const hashNum = parseInt(location.hash.replace("#", ""), 10);
+      goTo(!isNaN(hashNum) ? hashNum - 1 : 0, false);
+
+      window.addEventListener("hashchange", () => {
+        const n = parseInt(location.hash.replace("#", ""), 10);
+        if (!isNaN(n) && n - 1 !== current) goTo(n - 1, false);
+      });
+    })();
+  </script>
+</body>
+</html>
