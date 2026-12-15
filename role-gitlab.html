@@ -189,7 +189,7 @@ token.save!</span></pre>
   <li>group 與 project 的可見度都是 <code>internal</code>，任何登入過的帳號都看得到。</li>
   <li><code>.gitlab-ci.yml</code> 的內容與 role 產生的版本不同時，以 Commit API 更新。</li>
   <li>CI/CD 變數以 upsert 建立，且全部 <code>protected: true</code>，見 <a href="#ci-variables">CI/CD 變數</a>。</li>
-  <li>列出 GitLab 上全部使用者，補齊 <code>doughops</code> group 的 membership，等級是 Owner（access_level 50），只升不降，排除 bot 帳號。</li>
+  <li>在 bastion 安裝 <code>gitlab-group-owner-sync</code> 腳本與 systemd timer，每分鐘把所有 GitLab 使用者補進 <code>doughops</code> group，等級是 Owner（access_level 50），只升不降，排除 bot 與非 active 帳號；部署時也會立刻同步跑一次。GitLab CE 沒有「新帳號自動加入 group」的內建機制（OIDC 群組同步是付費版功能），所以用 timer 補上：新人第一次登入後一分鐘內就是 Owner，不用等下次重跑 playbook。紀錄用 <code>journalctl -u gitlab-group-owner-sync</code> 查。</li>
 </ul>
 <p>bot 帳號要排除，因為 Group 或 Project Access Token 建立時 GitLab 會自動產生對應的 bot 使用者，其權限綁在 token 的 role 上。用 members API 改 bot 的權限，GitLab 會回 403。</p>
 <p>pipeline 的 <code>workflow.rules</code> 只接受 <code>$CI_PIPELINE_SOURCE == "web"</code>，也就是 UI 的「Run pipeline」。一般 push 到這個 repo 不會意外觸發 <code>ansible-playbook</code>。</p>
@@ -280,7 +280,7 @@ token.save!</span></pre>
 <div class="callout callout-danger">
   <p><strong>能登入 GitLab 的人，等於能操作 bastion 與 OpenStack。</strong>四個設計各自合理，疊在一起的結果是：</p>
   <ul>
-    <li>每個通過 Cloudflare Access 並登入過 GitLab 的帳號，在 <code>doughops</code> group 都是 Owner，可以建立 project 與 pipeline。</li>
+    <li>每個通過 Cloudflare Access 並登入過 GitLab 的帳號，第一次登入後一分鐘內在 <code>doughops</code> group 就是 Owner，可以建立 project 與 pipeline，但不是 GitLab Admin。</li>
     <li>instance runner 接受無 tag 的 job，且 job container 掛著 <code>docker.sock</code> 與 bastion 的 SSH 身份。<code>docker.sock</code> 等同 bastion 主機 root。</li>
     <li>CD repo 的 <code>destroy_vm</code> 與 <code>create_cluster</code> 使用的 OpenStack 憑證，權限與維護者的本機相同。這個 OpenStack tenant 只有單一 project，沒有子帳號或縮小範圍的機制。所以 pipeline 能動的是整個 project 的 compute、network 與 volume，不只是叢集的 VM。</li>
     <li>預設分支 <code>main</code> 是 protected，Owner 可以推送，也能手動觸發 pipeline。</li>

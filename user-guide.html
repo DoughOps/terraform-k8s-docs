@@ -309,7 +309,7 @@ spec:
     <tbody>
       <tr><td>Kubernetes Dashboard</td><td>登入即 admin</td><td><code>cluster-admin</code>，跟 bastion 上大家共用的 kubectl 權限一致</td><td>與其他成員相同</td><td>bastion 上的 kubectl</td></tr>
       <tr><td>Grafana</td><td>登入即 admin</td><td><code>GrafanaAdmin</code>（org Admin 加上 server admin），第一次登入自動建帳號</td><td>與其他成員相同</td><td>Grafana 自己的 admin 帳密，見 <a href="internal-tools.html#grafana">內部工具 § Grafana</a></td></tr>
-      <tr><td>GitLab</td><td>預設一般使用者</td><td>OIDC 自動建立帳號，註冊表單已關閉。專案與群組內的權限由 GitLab 成員設定決定</td><td>GitLab Admin，下次跑 <code>gitlab_server</code> 時套用，且帳號必須已登入過一次</td><td>GitLab 自己的帳密登入</td></tr>
+      <tr><td>GitLab</td><td>預設一般使用者</td><td>OIDC 自動建立帳號，註冊表單已關閉。第一次登入後一分鐘內成為 <code>doughops</code> group 的 Owner（底下所有 project 的最高權限），但不是 GitLab Admin</td><td>GitLab Admin，下次跑 <code>gitlab_server</code> 時套用，且帳號必須已登入過一次</td><td>GitLab 自己的帳密登入</td></tr>
       <tr><td>Vault</td><td>登入即 admin</td><td>OIDC 登入後綁 <code>oidc-admin</code> policy：所有路徑，含 <code>sudo</code></td><td>與其他成員相同</td><td>Vault token 登入</td></tr>
       <tr><td>ArgoCD</td><td>登入即 admin</td><td>OIDC 登入後 <code>policy.default: role:admin</code></td><td>與其他成員相同</td><td>ArgoCD 自己的 admin 帳密，見 <a href="internal-tools.html">內部工具</a></td></tr>
       <tr><td>Keycloak</td><td>登入即 admin（<code>doughops</code> realm）</td><td>從 <code>https://keycloak.dough-ops.com/admin/doughops/console</code> 用 Cloudflare 登入，拿到 <code>doughops</code> realm 的 <code>realm-admin</code>，可以管理整個 realm。Keycloak 全域（master realm）管理員仍是獨立帳號</td><td>與其他成員相同</td><td>master realm 的永久管理員帳號</td></tr>
