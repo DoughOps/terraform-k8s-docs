@@ -220,9 +220,9 @@ token.save!</span></pre>
 <h3 id="github-mirror">GitHub → GitLab 單向同步</h3>
 <p><code>roles/github_gitlab_mirror</code>（playbook <code>bastion/github-gitlab-mirror.yml</code>）把 GitHub 上 <code>DoughOps</code> org 的 repo 同步到 GitLab 的 <code>doughops/&lt;同名&gt;</code>。GitHub 是唯一的來源，GitLab 上的是唯讀鏡像，方便大家在 GitLab 看程式碼、練 GitLab CI。要同步哪些 repo 由 <code>github_gitlab_mirror_repos</code> 決定，預設只有 <code>terraform-k8s</code>。</p>
 <ul>
-  <li><strong>怎麼同步</strong>：bastion 上的 systemd timer 每分鐘跑一次 <code>/usr/local/sbin/github-gitlab-mirror</code>。先用 <code>git ls-remote</code> 比對 GitHub 的分支與 tag，沒變就跳過；有變才 fetch，再把所有分支與 tag 強制推到 GitLab。GitHub 刪掉的分支、tag，GitLab 也會刪。紀錄用 <code>journalctl -u github-gitlab-mirror</code> 查。</li>
+  <li><strong>怎麼同步</strong>：bastion 上的 systemd timer 每分鐘跑一次 <code>/usr/local/sbin/github-gitlab-mirror</code>。先用 <code>git ls-remote</code> 比對 GitHub 與 GitLab 兩邊的分支與 tag，完全一樣就跳過；不一樣（GitHub 有新 push，或有人直接改了 GitLab）才 fetch，再把所有分支與 tag 強制推到 GitLab。GitHub 刪掉的分支、tag，GitLab 也會刪。紀錄用 <code>journalctl -u github-gitlab-mirror</code> 查。</li>
   <li><strong>為什麼不用 GitLab 內建的 mirror</strong>：pull mirror 是付費功能，見下面<a href="#history-mirroring">放棄的方案</a>。</li>
-  <li><strong>直接 push 到 GitLab 會被蓋掉</strong>：GitLab CE 沒辦法只讓同步帳號推、擋住其他 Owner，所以唯讀是約定，不是強制。有人直接改 GitLab、跟 GitHub 分岔時，下一輪同步會強制蓋回 GitHub 的版本；遇到保護分支不允許 force push，腳本會打開該分支的 <code>allow_force_push</code> 再推。</li>
+  <li><strong>直接 push 到 GitLab 會被蓋掉</strong>：GitLab CE 沒辦法只讓同步帳號推、擋住其他 Owner，所以唯讀是約定，不是強制。有人直接改 GitLab、跟 GitHub 分岔時，一分鐘內就會被強制蓋回 GitHub 的版本，不用等 GitHub 有新 push；遇到保護分支不允許 force push，腳本會打開該分支的 <code>allow_force_push</code> 再推。</li>
   <li><strong>憑證</strong>：讀 GitHub 用 <code>secrets.yml</code> 的 <code>github_cd_clone_pat</code>（fine-grained PAT，要有該 repo 的 Contents: Read-only；public repo 不用），推 GitLab 用自動化 PAT。兩者只寫在 bastion 上 root 才讀得到的 <code>/etc/github-gitlab-mirror/env</code>，執行時經環境變數傳給 git，不會出現在命令列或 git 設定裡。</li>
   <li><strong>加新的 repo</strong>：把名稱加進 <code>github_gitlab_mirror_repos</code>，確認 PAT 讀得到那個 repo，重跑 playbook。GitLab 上的 project 會自動建立。</li>
 </ul>
