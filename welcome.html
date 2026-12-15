@@ -1668,7 +1668,7 @@
               <div class="svc-item-badges"><span class="tag tag-good">靜態 PV 跨重建保留</span><a class="tag tag-neutral" href="https://grafana.dough-ops.com" target="_blank" rel="noopener">grafana</a><a class="tag tag-neutral" href="https://prometheus.dough-ops.com" target="_blank" rel="noopener">prometheus</a><a class="tag tag-neutral" href="https://alertmanager.dough-ops.com" target="_blank" rel="noopener">alertmanager</a></div>
             </div>
             <p>內建 <strong><code>node-exporter</code></strong>（DaemonSet 採集每台 VM 的 CPU、記憶體、磁碟與網卡）與 <strong><code>kube-state-metrics</code></strong>（監看 Deployment、Pod、PVC 狀態）開箱即自動運作；資料寫入 <strong>Prometheus</strong> TSDB、由 <strong>Alertmanager</strong> 負責分組與靜音，並透過 <strong>Grafana</strong> 視覺化呈現。三者資料皆綁固定目錄靜態 PV，叢集重灌也不丟失歷史指標與自建儀表板。</p>
-            <p class="svc-item-meta"><strong>權限與實作：</strong>Prometheus 與 Alertmanager 過 Access 即全功能；Grafana 進 <code>oidc_admin_emails</code> 即以 <code>Admin</code> 自由建儀表板與 Datasource。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong>Prometheus 與 Alertmanager 過 Access 即全功能；Grafana 登入即為 <code>GrafanaAdmin</code>，可自由建儀表板與 Datasource。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
@@ -2130,7 +2130,7 @@
               <tr>
                 <td><strong>③ Access SaaS OIDC</strong></td>
                 <td>Grafana、Vault、GitLab</td>
-                <td>打開即自動登入；Grafana（Viewer/Admin）、Vault（<code>oidc-admin</code>）、GitLab（Group Owner）</td>
+                <td>打開即自動登入；Grafana（GrafanaAdmin）、Vault（<code>oidc-admin</code>）、GitLab（Group Owner）</td>
                 <td>GitLab SSO 掛掉時可走 <code>?auto_sign_in=false</code> 用 root 進場</td>
               </tr>
               <tr>

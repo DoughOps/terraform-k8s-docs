@@ -255,7 +255,7 @@ Body:   {"tenant_id": "&lt;project_id&gt;"}</span>
   <table>
     <thead><tr><th>欄位</th><th>來源</th><th>缺值的後果</th></tr></thead>
     <tbody>
-      <tr><td class="mono">oidc_admin_emails</td><td>要拿 cluster-admin 的 email 名單</td><td>所有人只有唯讀權限</td></tr>
+      <tr><td class="mono">oidc_admin_emails</td><td>要當 GitLab Admin 的 email 名單</td><td>沒有人是 GitLab Admin（Kubernetes、Grafana 本來就人人 admin，不受這份名單影響）</td></tr>
       <tr><td class="mono">github_app_id<br>github_app_installation_id<br>github_app_private_key</td><td>GitHub App</td><td>Step 6 的 <code>github_runner</code> 直接失敗</td></tr>
       <tr><td class="mono">gitlab_automation_pat</td><td><code>openssl rand -hex 32</code> 產生的隨機值</td><td>必須填。roles 沒有檢查 <code>REPLACE_ME</code>，會把它當 token 使用</td></tr>
       <tr><td class="mono">gitlab_root_password</td><td>不依賴 Cloudflare Access 的 break-glass 登入密碼</td><td>GitLab 使用隨機初始密碼，記錄在容器第一次啟動的 log</td></tr>

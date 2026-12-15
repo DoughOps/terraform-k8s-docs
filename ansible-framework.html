@@ -430,7 +430,7 @@ COPY docs/ /docs</span></pre>
       <tr><td class="mono">k8s/showcase.yml</td><td>部署對外成果展示頁</td></tr>
       <tr><td class="mono">k8s/docs-site.yml</td><td>部署這個文件站，PVC 使用 <code>nfs-csi</code>，必須排在 <code>nfs-csi.yml</code> 之後</td></tr>
       <tr><td class="mono">k8s/oidc-auth.yml</td><td>讓 kube-apiserver 信任 Cloudflare Access 的 OIDC 身分</td></tr>
-      <tr><td class="mono">k8s/oidc-rbac.yml</td><td>設定 OIDC 身分的 RBAC：預設唯讀，<code>oidc_admin_emails</code> 名單內為 cluster-admin</td></tr>
+      <tr><td class="mono">k8s/oidc-rbac.yml</td><td>設定 OIDC 身分的 RBAC：從 Cloudflare Access 登入的人都是 cluster-admin</td></tr>
       <tr><td class="mono">k8s/vault-secrets-operator.yml</td><td>安裝 vault-secrets-operator，前置條件是 <code>bastion/vault.yml</code></td></tr>
       <tr><td class="mono">k8s/argocd.yml</td><td>安裝 ArgoCD，見 <a href="role-argocd.html">Role: argocd</a>，前置條件是 <code>istio.yml</code></td></tr>
       <tr><td class="mono">k8s/dex.yml</td><td>部署 Dex（叢集內 OIDC broker），讀取 <code>bastion/keycloak.yml</code> 寫在 bastion <code>/userap</code> 的 client secret，必須排在它之後</td></tr>

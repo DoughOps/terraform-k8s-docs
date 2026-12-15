@@ -256,19 +256,25 @@ end</span></pre>
 <h3 id="oidc-auth">oidc-auth：apiserver 信任 Cloudflare Access</h3>
 
 <h4 id="oidc-auth-config">現在的設定</h4>
-<p><code>roles/oidc_auth</code> 在三台 master 的 <code>/etc/kubernetes/manifests/kube-apiserver.yaml</code> 補上四個參數：</p>
+<p><code>roles/oidc_auth</code> 用 Kubernetes 的結構化認證設定（<code>--authentication-config</code>）讓三台 master 的 apiserver 信任 Cloudflare Access 簽的 JWT。設定檔寫在每台 master 的 <code>/etc/kubernetes/authentication-config.yaml</code>，再以 hostPath 掛進 apiserver 的 static pod：</p>
 <div class="term">
-  <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">/etc/kubernetes/manifests/kube-apiserver.yaml（補上的部分）</span></div>
-  <pre><span class="out">- --oidc-issuer-url=https://doughops.cloudflareaccess.com
-- --oidc-client-id=&lt;wildcard Access Application 的 AUD&gt;
-- --oidc-username-claim=email
-- --oidc-username-prefix=-</span></pre>
+  <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">/etc/kubernetes/authentication-config.yaml</span></div>
+  <pre><span class="out">apiVersion: apiserver.config.k8s.io/v1beta1
+kind: AuthenticationConfiguration
+jwt:
+  - issuer:
+      url: https://doughops.cloudflareaccess.com
+      audiences: [&lt;wildcard Access Application 的 AUD&gt;]
+    claimMappings:
+      username: {claim: email, prefix: ""}
+      groups:   {expression: "['cloudflare-access']"}</span></pre>
 </div>
-<p><code>--oidc-issuer-url</code> 要能用，該網域必須有正常的 OIDC discovery。用 <code>curl https://doughops.cloudflareaccess.com/.well-known/openid-configuration</code> 確認會回傳合法的 <code>issuer</code> 與 <code>jwks_uri</code> 之後才動手。<code>--oidc-username-prefix=-</code> 關掉 apiserver 預設加在使用者名稱前面的 issuer 前綴，讓 RBAC 的 <code>User</code> subject 可以直接寫 email。</p>
+<p>issuer 要能用，該網域必須有正常的 OIDC discovery。用 <code>curl https://doughops.cloudflareaccess.com/.well-known/openid-configuration</code> 確認會回傳合法的 <code>issuer</code> 與 <code>jwks_uri</code>。<code>prefix: ""</code> 讓 RBAC 的 <code>User</code> subject 可以直接寫 email。</p>
+<p>改用設定檔而不是 <code>--oidc-*</code> 旗標，是為了 <code>groups</code> 這一行。Cloudflare Access 的 JWT 沒有群組 claim，舊旗標沒辦法替所有人加上同一個群組；結構化設定可以用 CEL expression 固定指派 <code>cloudflare-access</code>。拿得到這顆 JWT 的人一定已經通過 Access，所以這個群組就等於「所有真人」，<a href="#oidc-rbac">oidc-rbac</a> 把 cluster-admin 綁給它。兩種寫法互斥，apiserver 不允許同時設定。</p>
 <p>這是控制平面層級的認證變更，影響整個 apiserver，不只是 Dashboard。playbook 用 <code>serial: 1</code> 逐台修改，每台的流程是：</p>
 <ol>
   <li>記錄舊的 kube-apiserver container id，指令是 <code>crictl ps --name kube-apiserver -q --state Running</code>。</li>
-  <li>修改 manifest，等 container id 真的換掉。</li>
+  <li>把旗標、volumeMount、volume 三處修改先套在 manifest 的工作副本上，最後一次換進 <code>/etc/kubernetes/manifests</code>，避免 apiserver 連續重啟，也避免出現「有旗標但檔案還沒掛進去」的中間狀態。等 container id 真的換掉。</li>
   <li>直接打該台的 <code>https://localhost:6443/livez</code>，回 200 才換下一台。</li>
 </ol>
 <p>只看 <code>/livez</code> 會誤判。manifest 剛改完時舊 container 通常還在跑，<code>/livez</code> 仍回 200，但新設定尚未套用。直接打 localhost 而不經 tor 的 haproxy，是為了驗證「這一台」真的活過來，而不是剛好被導去另外兩台。</p>
@@ -282,10 +288,10 @@ end</span></pre>
 <h4 id="oidc-auth-verify">驗證</h4>
 <p>每台 master 改完後的 <code>/livez</code> 與 container id 檢查已內建在 role 裡。Playbook 全部成功，代表三台都已重啟並回到健康狀態。</p>
 
-<h3 id="oidc-rbac">oidc-rbac：預設唯讀，個別 email 管理</h3>
+<h3 id="oidc-rbac">oidc-rbac：登入的人都是 cluster-admin</h3>
 
 <h4 id="oidc-rbac-config">現在的設定</h4>
-<p><code>roles/oidc_rbac</code> 建立三個 ClusterRoleBinding：</p>
+<p><code>roles/oidc_rbac</code> 建立四個 ClusterRoleBinding：</p>
 <div class="term">
   <div class="term-bar"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">roles/oidc_rbac</span></div>
   <pre><span class="out">ClusterRoleBinding cloudflare-access-oidc-view
@@ -296,6 +302,10 @@ ClusterRoleBinding cloudflare-access-oidc-default
   subjects: [Group system:authenticated]
   roleRef:  ClusterRole/cloudflare-access-default </span><span class="dim"># 自訂，疊加在 view 之上</span><span class="out">
 
+ClusterRoleBinding cloudflare-access-oidc-group-admin
+  subjects: [Group cloudflare-access]   </span><span class="dim"># 所有從 Cloudflare Access 登入的人</span><span class="out">
+  roleRef:  ClusterRole/cluster-admin
+
 ClusterRoleBinding cloudflare-access-oidc-admin
   subjects: [User &lt;email&gt;, ...]   </span><span class="dim"># oidc_admin_emails，secrets.yml</span><span class="out">
   roleRef:  ClusterRole/cluster-admin</span></pre>
@@ -305,14 +315,15 @@ ClusterRoleBinding cloudflare-access-oidc-admin
   <li>內建 <code>view</code>：唯讀大多數 namespaced 資源，刻意排除 <code>secrets</code>。</li>
   <li>自訂 <code>cloudflare-access-default</code>：唯讀 <code>nodes</code>、<code>namespaces</code>、<code>persistentvolumes</code>、<code>storageclasses</code> 這幾個 <code>view</code> 沒涵蓋的 cluster-scope 資源，另外明確放行三個寫入：刪 pod、改 configmap（<code>update</code>／<code>patch</code>）、scale deployment（<code>deployments/scale</code>）。</li>
 </ul>
-<p>要完整 write 權限的人，把 email 放進 <code>oidc_admin_emails</code>，設定檔是 <code>ansible/inventory/group_vars/all/secrets.yml</code>。加入後重跑 <code>playbooks/k8s/oidc-rbac.yml</code> 就會生效。預設是空陣列，此時所有人只有上面那組預設權限。名單屬於帳號資訊，放在加密的 <code>secrets.yml</code>，不寫進文件。</p>
+<p>真人另外透過 <code>cloudflare-access</code> 群組拿到 <code>cluster-admin</code>，跟 bastion 上大家共用的 kubectl 權限一致。cluster-admin 刻意綁這個群組，不綁 <code>system:authenticated</code>：後者也包含所有 pod 的 service account，綁上去等於每個 pod 都是 admin。前兩個唯讀綁定也涵蓋 service account，所以維持不含 secrets 的有限權限。</p>
+<p><code>cloudflare-access-oidc-admin</code> 把 <code>cluster-admin</code> 綁給 <code>secrets.yml</code> 的 <code>oidc_admin_emails</code> 名單，是改成群組之前的做法。現在所有人都已經是 cluster-admin，這個綁定實際上沒有差別，名單為空時不會建立。</p>
 <p>各角色對每個工具實際能做什麼，見<a href="user-guide.html#permissions">叢集使用手冊 § 權限</a>。</p>
 
 <h4 id="oidc-rbac-limits">已知限制</h4>
 <ul>
-  <li><strong>預設群體是整個 Access 允許的 org。</strong>任何通過 Cloudflare Access 的成員都有預設那組寫入權限，影響範圍涵蓋所有 namespace。三個寫入分別是刪 pod、改 configmap 與 scale deployment。</li>
+  <li><strong>信任邊界是整個 Access 允許的 org。</strong>任何通過 Cloudflare Access 的成員都是 cluster-admin，可以讀所有 secrets、改所有資源。</li>
+  <li><strong>service account 也拿到預設那組權限。</strong><code>system:authenticated</code> 包含所有 pod 的 service account，所以每個 pod 都能唯讀大多數資源，並能刪 pod、改 configmap 與 scale deployment。</li>
   <li><strong>RBAC 沒有排除語法。</strong>想讓某個角色「讀所有東西但不含 secrets」，只能疊加內建 <code>view</code> 再明確列舉額外項目，不能用 <code>resources: ["*"]</code>。</li>
-  <li><strong><code>oidc_admin_emails</code> 同時管 Dashboard 與 Grafana。</strong>同一份名單決定 Kubernetes 的 <code>cluster-admin</code> 和 Grafana 的 Admin，只維護一處，但也代表兩邊的管理權限一起生效。</li>
 </ul>
 
 <h4 id="oidc-rbac-bugs">實測 bug</h4>
@@ -358,7 +369,7 @@ ClusterRoleBinding cloudflare-access-oidc-admin
 <p>用<a href="#verify">兩段式驗證</a>分別測三個子網域。Service 名稱可用 <code>helm template</code> 先算出再比對 VirtualService。</p>
 
 <h3 id="grafana">Grafana</h3>
-<p>Grafana 有兩條登入路徑：Cloudflare Access for SaaS 的 OIDC SSO，以及 chart 自動產生的 admin 帳密。SSO 是日常路徑，帳密當作備援。登入後的角色由 <code>oidc_admin_emails</code> 決定：名單內是 Org Admin，其餘一律是 Viewer。</p>
+<p>Grafana 有兩條登入路徑：Cloudflare Access for SaaS 的 OIDC SSO，以及 chart 自動產生的 admin 帳密。SSO 是日常路徑，帳密當作備援。通過 Cloudflare Access 登入的人一律是 <code>GrafanaAdmin</code>（org Admin 加上 Grafana server admin）。</p>
 
 <h4 id="grafana-config">現在的設定</h4>
 <p><strong>SSO。</strong>Grafana 原生支援 <code>auth.generic_oauth</code>。Cloudflare 的 Access for SaaS 是一種 OIDC application。它讓 Access 扮演真正的 OIDC provider，發 authorization code 與 token。<br>這和 Dashboard 用的 <code>self_hosted</code> Application 是不同機制，後者只被動驗證一個既有 JWT。兩邊都是原生功能，所以 Grafana 不需要 Dashboard 那套 EnvoyFilter 與 Lua。</p>
@@ -373,11 +384,12 @@ ClusterRoleBinding cloudflare-access-oidc-admin
   auth_url:  https://doughops.cloudflareaccess.com/cdn-cgi/access/sso/oidc/&lt;client_id&gt;/authorization
   token_url: https://doughops.cloudflareaccess.com/cdn-cgi/access/sso/oidc/&lt;client_id&gt;/token
   api_url:   https://doughops.cloudflareaccess.com/cdn-cgi/access/sso/oidc/&lt;client_id&gt;/userinfo
-  role_attribute_path: "contains([&lt;oidc_admin_emails&gt;], email) && 'Admin' || 'Viewer'"</span></pre>
+  role_attribute_path: "'GrafanaAdmin'"
+  allow_assign_grafana_admin: true</span></pre>
 </div>
 <ul>
   <li>三個端點網址是用 <code>curl https://doughops.cloudflareaccess.com/cdn-cgi/access/sso/oidc/&lt;client_id&gt;/.well-known/openid-configuration</code> 查出來的，不是照網址規則拼的。</li>
-  <li><code>role_attribute_path</code> 重用 <a href="#oidc-rbac">oidc-rbac</a> 的 <code>oidc_admin_emails</code>。名單是空的，表達式退化成固定字串 <code>'Viewer'</code>，所有人預設唯讀。</li>
+  <li><code>role_attribute_path</code> 是固定字串 <code>'GrafanaAdmin'</code>：能走到 Grafana 的人都已經通過 Access，不再分層。<code>allow_assign_grafana_admin</code> 要開，回傳 <code>GrafanaAdmin</code> 才會生效，否則只會拿到 org Admin。</li>
   <li><code>allow_sign_up: true</code> 讓第一次登入的人自動建帳號。能走到 OAuth 流程的人都已通過 Access，Grafana 不再另外限制網域。</li>
   <li><code>client_secret</code> 不寫進 <code>grafana.ini</code>，因為那份設定會存成明文 ConfigMap。改用 <code>envValueFrom</code> 從 Secret <code>grafana-oidc-secret</code> 讀，對應 Grafana 的環境變數覆寫 <code>GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET</code>。</li>
 </ul>
@@ -408,7 +420,7 @@ ClusterRoleBinding cloudflare-access-oidc-admin
 <h4 id="grafana-verify">驗證</h4>
 <ol>
   <li>無痕視窗開 <code>https://grafana.dough-ops.com/</code>，先登入 Cloudflare Access，應自動導向 Grafana 並登入，不出現 Grafana 登入表單。</li>
-  <li>確認登入後的角色：<code>oidc_admin_emails</code> 內的 email 是 Admin，其他是 Viewer。</li>
+  <li>確認登入後的角色：任何帳號登入後在 Administration 頁看得到 Users、Orgs 等 server admin 功能。</li>
   <li>變更 values 後，Grafana pod 會自動重建；到 pod 內確認 <code>grafana.ini</code> 的 <code>client_id</code> 是新值。</li>
 </ol>
 

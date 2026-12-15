@@ -301,18 +301,18 @@ spec:
 
 <h3 id="permissions">權限矩陣</h3>
 <p>登入之後你能做什麼，由服務決定，共有兩種模型。<strong>預設唯讀</strong>：通過 Cloudflare Access 的 org 成員只有唯讀或少量寫入權限，<code>oidc_admin_emails</code> 名單內的人才有完整寫入。<strong>登入即 admin</strong>：通過 Cloudflare Access 的 org 成員一律是 admin，沒有分層。下表只寫角色層級，不列個別帳號。</p>
-<p><code>oidc_admin_emails</code> 是 <code>secrets.yml</code> 內的 email 清單，預設為空。清單為空時沒有人拿到寫入權限。清單由 <code>oidc_rbac</code>、<code>kube_prometheus_stack</code>、<code>gitlab_server</code> 三個 role 共用，檔案管理見 <a href="ansible-framework.html#secrets">Ansible 框架設計 § 密鑰管理</a>。</p>
+<p><code>oidc_admin_emails</code> 是 <code>secrets.yml</code> 內的 email 清單，預設為空。清單為空時沒有人拿到寫入權限。清單目前只有 <code>gitlab_server</code> 會用到（決定誰是 GitLab Admin）；<code>oidc_rbac</code> 仍會把名單內的人綁 <code>cluster-admin</code>，但所有人本來就是 cluster-admin，所以實際上沒有差別。檔案管理見 <a href="ansible-framework.html#secrets">Ansible 框架設計 § 密鑰管理</a>。</p>
 
 <div class="table-wrap">
   <table>
     <thead><tr><th>服務</th><th>模型</th><th>通過 Access 的 org 成員</th><th>名單內（<code>oidc_admin_emails</code>）</th><th>備援登入</th></tr></thead>
     <tbody>
-      <tr><td>Kubernetes Dashboard</td><td>預設唯讀</td><td>內建 <code>view</code>（namespace 內資源，不含 secrets、roles、rolebindings）。cluster 範圍唯讀 nodes、namespaces、PV、StorageClass。額外三個寫入：刪 pod、改 configmap、scale deployment</td><td><code>cluster-admin</code></td><td>無</td></tr>
-      <tr><td>Grafana</td><td>預設唯讀</td><td><code>Viewer</code>，第一次登入自動建帳號</td><td><code>Admin</code></td><td>Grafana 自己的 admin 帳密，見 <a href="internal-tools.html#grafana">內部工具 § Grafana</a></td></tr>
+      <tr><td>Kubernetes Dashboard</td><td>登入即 admin</td><td><code>cluster-admin</code>，跟 bastion 上大家共用的 kubectl 權限一致</td><td>與其他成員相同</td><td>bastion 上的 kubectl</td></tr>
+      <tr><td>Grafana</td><td>登入即 admin</td><td><code>GrafanaAdmin</code>（org Admin 加上 server admin），第一次登入自動建帳號</td><td>與其他成員相同</td><td>Grafana 自己的 admin 帳密，見 <a href="internal-tools.html#grafana">內部工具 § Grafana</a></td></tr>
       <tr><td>GitLab</td><td>預設一般使用者</td><td>OIDC 自動建立帳號，註冊表單已關閉。專案與群組內的權限由 GitLab 成員設定決定</td><td>GitLab Admin，下次跑 <code>gitlab_server</code> 時套用，且帳號必須已登入過一次</td><td>GitLab 自己的帳密登入</td></tr>
       <tr><td>Vault</td><td>登入即 admin</td><td>OIDC 登入後綁 <code>oidc-admin</code> policy：所有路徑，含 <code>sudo</code></td><td>與其他成員相同</td><td>Vault token 登入</td></tr>
       <tr><td>ArgoCD</td><td>登入即 admin</td><td>OIDC 登入後 <code>policy.default: role:admin</code></td><td>與其他成員相同</td><td>ArgoCD 自己的 admin 帳密，見 <a href="internal-tools.html">內部工具</a></td></tr>
-      <tr><td>Keycloak</td><td>獨立帳號</td><td>過了 Access 之後，還要 Keycloak 自己的 admin 帳密才能進管理介面</td><td>不適用</td><td>不適用</td></tr>
+      <tr><td>Keycloak</td><td>登入即 admin（<code>doughops</code> realm）</td><td>從 <code>https://keycloak.dough-ops.com/admin/doughops/console</code> 用 Cloudflare 登入，拿到 <code>doughops</code> realm 的 <code>realm-admin</code>，可以管理整個 realm。Keycloak 全域（master realm）管理員仍是獨立帳號</td><td>與其他成員相同</td><td>master realm 的永久管理員帳號</td></tr>
       <tr><td>Hubble UI、Prometheus、Alertmanager</td><td>無內建登入</td><td>通過 Access 即可使用全部功能，含 Alertmanager 建立靜音</td><td>不適用</td><td>不適用</td></tr>
       <tr><td>Dex</td><td>無使用者介面</td><td>只負責轉接身份，登入畫面在 Keycloak</td><td>不適用</td><td>不適用</td></tr>
       <tr><td>文件站、展示頁、PoC 測試 app</td><td>無權限概念</td><td>靜態內容或只顯示你的身份 claims</td><td>不適用</td><td>不適用</td></tr>
@@ -321,13 +321,14 @@ spec:
 </div>
 
 <h4 id="permissions-k8s">Kubernetes 權限怎麼來</h4>
-<p>Dashboard 前面的 Istio EnvoyFilter 把 Cloudflare Access 簽發的 JWT 複製到 <code>Authorization</code> header。kube-apiserver 信任同一個 JWT 當 OIDC 身份（<code>oidc_auth</code> role），身份是 email。<code>oidc_rbac</code> role 再依身份綁定 RBAC：</p>
+<p>Dashboard 前面的 Istio EnvoyFilter 把 Cloudflare Access 簽發的 JWT 複製到 <code>Authorization</code> header。kube-apiserver 用結構化認證設定（<code>--authentication-config</code>，<code>oidc_auth</code> role）信任同一個 JWT：身份是 email，並且每個人都固定被加進 <code>cloudflare-access</code> 群組。<code>oidc_rbac</code> role 再綁定 RBAC：</p>
 <ul>
   <li><code>cloudflare-access-oidc-view</code>：把內建 <code>view</code> 綁給 <code>system:authenticated</code>。</li>
   <li><code>cloudflare-access-oidc-default</code>：疊加 <code>cloudflare-access-default</code> ClusterRole，補 cluster 範圍的唯讀和三個寫入操作。</li>
+  <li><code>cloudflare-access-oidc-group-admin</code>：把 <code>cluster-admin</code> 綁給 <code>cloudflare-access</code> 群組，也就是所有從 Dashboard 登入的人。</li>
   <li><code>cloudflare-access-oidc-admin</code>：把 <code>cluster-admin</code> 綁給 <code>oidc_admin_emails</code> 內的人。名單為空時不建立這個綁定。</li>
 </ul>
-<p>預設權限刻意不含 secrets。RBAC 沒有排除語法，若用 <code>resources: ["*"]</code> 做唯讀，會連 secrets 都讀得到，所以改用內建 <code>view</code> 加明確列舉。</p>
+<p>cluster-admin 刻意綁群組而不是 <code>system:authenticated</code>：後者也包含所有 pod 的 service account，綁上去等於每個 pod 都是 admin。前兩個綁 <code>system:authenticated</code> 的唯讀綁定同樣涵蓋 service account，所以刻意不含 secrets：RBAC 沒有排除語法，若用 <code>resources: ["*"]</code> 做唯讀，會連 secrets 都讀得到，所以改用內建 <code>view</code> 加明確列舉。</p>
 
 <h3 id="known-limits">已知限制</h3>
 <ul>
