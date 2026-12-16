@@ -116,8 +116,21 @@
 <p>role 會用備援管理員建一把 10 年期的 API token，給兩件事使用：推送 workspace 範本，以及<a href="#owner-sync">全員 Owner 同步</a>。token 失效或遺失時，下次執行會自動重建。需要登入備援管理員時，用 <code>ansible-vault view</code> 看 <code>secrets.yml</code> 的 <code>coder_admin_password</code>。要換這組密碼，得同時改 <code>secrets.yml</code> 和 Coder 裡 <code>coder-admin</code> 的密碼，否則 role 換 token 的步驟會失敗。</p>
 
 <h3 id="login">登入設計</h3>
-<p>登入分兩層。第一層是 Cloudflare Access（GitHub org 成員才放行），第二層是 Coder 自己的 OIDC，對應 Cloudflare 的 Access for SaaS app <code>coder-sso</code>（<code>cloudflare/access.tf</code>），機制與 <code>gitlab-sso</code> 相同。Coder 的 callback 路徑是 <code>/api/v2/users/oidc/callback</code>。第一次用 OIDC 登入時帳號會自動建立，不開放密碼註冊（Coder 本來就只有第一個使用者能自建，其餘由管理員或 OIDC 建立）。</p>
-<p>OIDC 的 client id 在 <code>main.yml</code>，client secret 在 <code>secrets.yml</code>，由 <code>scripts/sync-cloudflare-secrets.sh</code> 在 <code>cloudflare/</code> apply 之後自動填入。兩個值還是 <code>REPLACE_ME</code> 時，role 會跳過 OIDC 設定並印出提醒，其他部分照常安裝，這時只能用備援管理員的密碼登入。</p>
+<p>登入分兩層。第一層是 Cloudflare Access（GitHub org 成員才放行），第二層是 Coder 自己的 OIDC，但 OIDC 的提供者是 bastion 上的 Keycloak（<code>doughops</code> realm 的 <code>coder</code> client），不是直接接 Cloudflare 的 Access for SaaS。Coder 的 callback 路徑是 <code>/api/v2/users/oidc/callback</code>。第一次用 OIDC 登入時帳號會自動建立，不開放密碼註冊（Coder 本來就只有第一個使用者能自建，其餘由管理員或 OIDC 建立）。</p>
+<p><strong>為什麼不直接接 Cloudflare。</strong>Cloudflare 簽發的 id_token 與 access token 效期只有 5 分鐘，而且不發 refresh_token，Coder 沒辦法續期，登入 5 分鐘後就被登出（資料庫 <code>user_links</code> 的 <code>oauth_expiry</code> 是登入時間加 5 分鐘、<code>oauth_refresh_token</code> 是空的）。ArgoCD 遇到的是同一個問題，見 <a href="role-argocd.html#login">Role: argocd § 登入設計</a>。ArgoCD 的解法是讓內建 Dex 自己簽 token；Coder 沒有這一層，所以改接 Keycloak：Keycloak 的 <code>cloudflare-access</code> identity provider 負責向 Cloudflare 認證，之後 Keycloak 自己簽發 token，並依 <code>offline_access</code> scope 發 refresh token，Coder 會在 access token 到期前自動續期。</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>設定</th><th>值</th><th>為什麼</th></tr></thead>
+    <tbody>
+      <tr><td><code>CODER_OIDC_ISSUER_URL</code></td><td><code>https://keycloak.dough-ops.com/realms/doughops</code></td><td>Keycloak 的 <code>/realms/*</code> 不經 Cloudflare Access 擋（<code>cloudflare/access.tf</code> 的 <code>keycloak_direct</code>），container 內用公開網址做 discovery 與換 token 就連得到</td></tr>
+      <tr><td><code>CODER_OIDC_SCOPES</code></td><td><code>openid,profile,email,offline_access</code></td><td><code>offline_access</code> 才會拿到 refresh token</td></tr>
+      <tr><td><code>CODER_OIDC_AUTH_URL_PARAMS</code></td><td><code>{"kc_idp_hint":"cloudflare-access"}</code></td><td>跳過 Keycloak 自己的登入頁，直接導去 Cloudflare</td></tr>
+      <tr><td><code>CODER_OIDC_IGNORE_EMAIL_VERIFIED</code></td><td><code>true</code></td><td>由 broker 建出的 Keycloak 帳號 <code>email_verified</code> 不一定為 true</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>既有使用者改接 Keycloak 後，Coder 找不到對應的 OIDC 連結，會改以 email 比對現有的 OIDC 帳號，所以帳號與 workspace 都沿用。</p>
+<p><code>coder</code> client 由 <code>keycloak_server</code> 建立，client secret 第一次執行時產生，存在 bastion 的 <code>/userap/dex-keycloak-poc/coder-client-secret</code>，<code>coder_server</code> 直接讀這個檔，跟 Keycloak 其他 client 的交接方式一樣。這個檔不存在時（Keycloak 還沒跑過），role 會跳過 OIDC 設定並印出提醒，其他部分照常安裝，這時只能用備援管理員的密碼登入。</p>
 <div class="callout callout-info">
   <p><strong>備援管理員</strong>（<code>coder-admin</code>）是第一個使用者，用密碼登入，不依賴 Cloudflare 的 OIDC。OIDC 壞掉或 secret 輪替時用它救急。Coder 的 OIDC 設定刻意不關閉密碼登入，就是為了保留這條路。</p>
 </div>
@@ -160,7 +173,7 @@ scripts/ansible.sh ansible-playbook playbooks/bastion/coder.yml
 </div>
 <ul>
   <li><strong>bastion 重建</strong>：<code>bastion.yml</code> 已經 import 這個 playbook。資料在 <code>/userap/coder</code>，重跑後接回既有資料庫與密碼，不用重新建帳號。</li>
-  <li><strong>OIDC 上線</strong>：<code>cloudflare/</code> apply（擁有者執行）、<code>scripts/sync-cloudflare-secrets.sh</code>、再重跑 playbook。</li>
+  <li><strong>OIDC 上線</strong>：先跑 <code>playbooks/bastion/keycloak.yml</code>（建 <code>coder</code> client 與 secret 檔），再重跑 <code>coder.yml</code>。Keycloak 的 <code>cloudflare-access</code> IdP 需要已設定好 Cloudflare 的 OIDC（見 <a href="role-keycloak-dex.html">Role: keycloak_server</a>）。</li>
   <li><strong>在筆電上看</strong>：用 SSH tunnel 轉 <code>localhost:7080</code> 到 bastion 的 <code>localhost:7080</code>，繞過 Cloudflare。</li>
 </ul>
 

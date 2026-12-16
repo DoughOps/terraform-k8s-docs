@@ -152,6 +152,7 @@
 <p>取得 admin token 時，先試永久帳密，失敗再退回 bootstrap 帳密，並搭配 <code>ansible.builtin.assert</code> 兜底，確保 temporary admin 已被刪除後重跑也不會卡死。送出表單用 <code>body_format: form-urlencoded</code>，讓 <code>uri</code> 模組自己做 URL encoding。密碼若含 <code>+</code>，手動拼 body 會把它誤解成空白，Keycloak 會回 <code>invalid_grant</code>，見 <a href="troubleshooting.html#bug-65">Bug #65</a>。</p>
 
 <h4 id="test-apps">三個測試 app</h4>
+<p>除了 Dex 與這三個 PoC app，<code>doughops</code> realm 還有一個正式使用的 <code>coder</code> client（機密 client，只開 standard flow，掛 <code>offline_access</code>），給 <a href="role-coder.html#login">Coder</a> 登入用：Cloudflare 的 token 只有 5 分鐘又沒有 refresh token，所以 Coder 不直連 Cloudflare，改由 Keycloak 代為簽發可續期的 token。</p>
 <p>三個 app 各自獨立，使用不同 namespace、client 和 secret，驗證三種接法。</p>
 <div class="table-wrap">
   <table>
