@@ -112,8 +112,8 @@
 </div>
 
 <h3 id="secrets">密碼與 token</h3>
-<p>Postgres 密碼與備援管理員密碼在第一次執行時用 <code>openssl rand</code> 產生，存在 bastion 的 <code>/userap/coder/secrets</code>（只有 root 讀得到），不放進 <code>secrets.yml</code>。這個目錄在持久化 volume 上，bastion 重建後仍在，所以 Postgres 資料不會因為密碼對不上而失效。Coder 的環境變數（含資料庫連線字串與 OIDC secret）寫在 <code>/etc/coder/env</code>，同樣只有 root 讀得到，由 <code>docker run --env-file</code> 帶進 container，不會出現在指令列。</p>
-<p>role 會用備援管理員建一把 10 年期的 API token，給兩件事使用：推送 workspace 範本，以及<a href="#owner-sync">全員 Owner 同步</a>。token 失效或遺失時，下次執行會自動重建。需要登入備援管理員時，密碼在 <code>/userap/coder/secrets/coder-secrets.yml</code>，用 root 讀取。</p>
+<p>Postgres 密碼在第一次執行時用 <code>openssl rand</code> 產生，存在 bastion 的 <code>/userap/coder/secrets</code>（只有 root 讀得到）。備援管理員密碼以 <code>secrets.yml</code> 的 <code>coder_admin_password</code> 為準（ansible-vault 加密），沒填時才用同一個目錄裡第一次產生的那組。這個目錄在持久化 volume 上，bastion 重建後仍在，所以 Postgres 資料不會因為密碼對不上而失效。Coder 的環境變數（含資料庫連線字串與 OIDC secret）寫在 <code>/etc/coder/env</code>，同樣只有 root 讀得到，由 <code>docker run --env-file</code> 帶進 container，不會出現在指令列。</p>
+<p>role 會用備援管理員建一把 10 年期的 API token，給兩件事使用：推送 workspace 範本，以及<a href="#owner-sync">全員 Owner 同步</a>。token 失效或遺失時，下次執行會自動重建。需要登入備援管理員時，用 <code>ansible-vault view</code> 看 <code>secrets.yml</code> 的 <code>coder_admin_password</code>。要換這組密碼，得同時改 <code>secrets.yml</code> 和 Coder 裡 <code>coder-admin</code> 的密碼，否則 role 換 token 的步驟會失敗。</p>
 
 <h3 id="login">登入設計</h3>
 <p>登入分兩層。第一層是 Cloudflare Access（GitHub org 成員才放行），第二層是 Coder 自己的 OIDC，對應 Cloudflare 的 Access for SaaS app <code>coder-sso</code>（<code>cloudflare/access.tf</code>），機制與 <code>gitlab-sso</code> 相同。Coder 的 callback 路徑是 <code>/api/v2/users/oidc/callback</code>。第一次用 OIDC 登入時帳號會自動建立，不開放密碼註冊（Coder 本來就只有第一個使用者能自建，其餘由管理員或 OIDC 建立）。</p>
