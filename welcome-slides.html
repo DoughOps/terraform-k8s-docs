@@ -180,12 +180,15 @@
     }
     body.notes-open .deck-stage { bottom: 192px; }
 
+    /* 每頁固定在 1220x700 的畫布上排版，再由底部的 fitDeck() 依視窗大小
+       用 zoom 整頁縮放。原本是 max-width/max-height 加固定 rem 字級，
+       視窗越寬，投影片佔的比例越小（1080p 只佔一半左右）。 */
     .slide {
       display: none;
-      width: 100%;
-      max-width: 1220px;
-      height: 100%;
-      max-height: 700px;
+      width: 1220px;
+      height: 700px;
+      flex-shrink: 0;
+      zoom: var(--deck-scale, 1);
       flex-direction: column;
       justify-content: center;
       animation: slideIn 0.2s ease-out;
@@ -217,7 +220,7 @@
     }
     .slide h1 {
       margin: 0;
-      font-size: clamp(2rem, 3.4vw, 2.95rem);
+      font-size: 2.95rem;
       line-height: 1.2;
       letter-spacing: -0.025em;
       font-weight: 800;
@@ -225,7 +228,7 @@
     }
     .slide h2 {
       margin: 0;
-      font-size: clamp(1.48rem, 2.35vw, 2.02rem);
+      font-size: 2.02rem;
       line-height: 1.25;
       letter-spacing: -0.02em;
       font-weight: 780;
@@ -233,7 +236,7 @@
     }
     .slide-sub {
       margin: 0.42rem 0 0;
-      font-size: clamp(0.95rem, 1.28vw, 1.1rem);
+      font-size: 1.1rem;
       color: var(--ink-secondary);
       line-height: 1.52;
       max-width: 78ch;
@@ -498,7 +501,7 @@
       padding: 0.26rem 0.75rem;
       border-radius: 999px;
     }
-    .cover-lead { font-size: clamp(1.05rem, 1.48vw, 1.26rem); color: var(--ink-secondary); max-width: 64ch; line-height: 1.58; margin: 0.55rem 0 0; }
+    .cover-lead { font-size: 1.26rem; color: var(--ink-secondary); max-width: 64ch; line-height: 1.58; margin: 0.55rem 0 0; }
     .cover-meta { display: flex; flex-wrap: wrap; gap: 0.55rem 1.4rem; font-size: 0.85rem; color: var(--ink-muted); }
     .cover-meta strong { color: var(--ink); }
 
@@ -602,7 +605,7 @@
 
     @media (max-width: 980px) {
       .deck-stage { padding: 0.85rem 1rem; overflow-y: auto; align-items: flex-start; }
-      .slide { height: auto; max-height: none; padding-bottom: 1rem; }
+      .slide { width: 100%; height: auto; max-height: none; padding-bottom: 1rem; zoom: 1; }
       .agenda-grid, .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-3, .grid-2, .grid-split, .grid-split-rev { grid-template-columns: 1fr; }
       .footer-hints, .chrome-section, .chrome-sep { display: none; }
@@ -613,7 +616,7 @@
       html, body { height: auto; overflow: visible; background: #FFFFFF !important; color: #0F172A !important; }
       .deck-chrome, .deck-footer, .notes-drawer, .overview-modal { display: none !important; }
       .deck-stage { position: static; display: block; padding: 0; }
-      .slide { display: flex !important; max-width: none; max-height: none; height: 185mm; page-break-after: always; break-after: page; padding: 4mm 0; }
+      .slide { display: flex !important; width: 100%; max-width: none; max-height: none; height: 185mm; zoom: 1; page-break-after: always; break-after: page; padding: 4mm 0; }
       .slide:last-child { page-break-after: auto; break-after: auto; }
     }
 
@@ -1907,6 +1910,70 @@ spec:
       </div>
     </section>
 
+    <!-- ==================== SLIDE: LOCAL ACCESS ==================== -->
+    <section class="slide" data-title="不開瀏覽器也能進平台：本機 SSH 與桌面版 VS Code" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 裝了 cloudflared 之後</div>
+        <h2>不開瀏覽器也能進平台：終端機 <code>ssh bastion</code>、桌面版 VS Code 開 Coder</h2>
+        <p class="slide-sub"><code>cloudflared</code> 替終端機和 VS Code 拿 Cloudflare Access 通行證，一樣用 GitHub 登入。</p>
+      </div>
+      <div class="slide-body">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 960 250" role="img" aria-label="兩條連線路徑：終端機 ssh 經 cloudflared 拿短效 SSH 憑證，穿過 Cloudflare Access 的 ssh.dough-ops.com 與 bastion 的 Tunnel 進到 sshd；桌面版 VS Code 的 Coder 擴充套件帶著 cf-access-token header，穿過 coder.dough-ops.com 到 Coder server，再經中繼連到自己的 workspace 容器。">
+            <defs>
+              <marker id="la-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+              </marker>
+            </defs>
+            <rect x="8" y="8" width="230" height="234" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="123" y="32" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">自己的電腦</text>
+            <rect x="24" y="48" width="198" height="78" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="123" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">終端機 ssh bastion</text>
+            <text x="123" y="98" text-anchor="middle" font-size="12" fill="var(--ink-muted)">cloudflared 取短效憑證</text>
+            <text x="123" y="115" text-anchor="middle" font-size="12" fill="var(--ink-muted)">scp · rsync · ssh -L</text>
+            <rect x="24" y="146" width="198" height="78" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="123" y="174" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">桌面版 VS Code</text>
+            <text x="123" y="196" text-anchor="middle" font-size="12" fill="var(--ink-muted)">Coder 擴充套件</text>
+            <text x="123" y="213" text-anchor="middle" font-size="12" fill="var(--ink-muted)">cloudflared 取 Access token</text>
+
+            <rect x="350" y="8" width="250" height="234" rx="12" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="475" y="32" text-anchor="middle" font-size="15" font-weight="700" fill="var(--accent)">Cloudflare Access</text>
+            <text x="475" y="50" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">只放行 GitHub org 成員</text>
+            <rect x="366" y="62" width="218" height="58" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="475" y="86" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">ssh.dough-ops.com</text>
+            <text x="475" y="106" text-anchor="middle" font-size="12" fill="var(--ink-muted)">簽發幾分鐘就過期的 SSH 憑證</text>
+            <rect x="366" y="160" width="218" height="58" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="475" y="184" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">coder.dough-ops.com</text>
+            <text x="475" y="204" text-anchor="middle" font-size="12" fill="var(--ink-muted)">檢查 cf-access-token header</text>
+
+            <rect x="712" y="8" width="240" height="234" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="832" y="32" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">bastion（經 Tunnel）</text>
+            <rect x="728" y="62" width="208" height="58" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="832" y="86" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">sshd → ubuntu</text>
+            <text x="832" y="106" text-anchor="middle" font-size="12" fill="var(--ink-muted)">信任 Access 的 SSH CA</text>
+            <rect x="728" y="146" width="96" height="78" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="776" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Coder</text>
+            <text x="776" y="198" text-anchor="middle" font-size="11.5" fill="var(--ink-muted)">API · 中繼</text>
+            <rect x="840" y="146" width="96" height="78" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="888" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">workspace</text>
+            <text x="888" y="198" text-anchor="middle" font-size="11.5" fill="var(--ink-muted)">/home/coder</text>
+
+            <line x1="222" y1="88" x2="362" y2="91" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#la-arrow)"/>
+            <line x1="584" y1="91" x2="724" y2="91" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#la-arrow)"/>
+            <line x1="222" y1="186" x2="362" y2="189" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#la-arrow)"/>
+            <line x1="584" y1="189" x2="724" y2="186" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#la-arrow)"/>
+            <line x1="824" y1="185" x2="836" y2="185" stroke="var(--good)" stroke-width="2.2"/>
+          </svg>
+        </div>
+        <div class="takeaway-bar warn">
+          <div><strong>已知限制：</strong>連到 Cloudflare 超過 250 ms（例如 VPN 從別的國家出去）時，VS Code 的 Coder 擴充套件會登入失敗，終端機 <code>ssh</code> 不受影響；workspace 連線走 Coder 中繼，打字略有延遲。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1.5 分鐘】兩條路都靠 cloudflared。SSH：Access 的 SSH CA 每次簽一張幾分鐘就過期的憑證，bastion sshd 認得 CA 就放行，第一次登入後一個月內不用再登入。VS Code：Coder 擴充套件的 coder.headerCommand 請 cloudflared 印出 Access token，放進 cf-access-token header，跟瀏覽器帶 cookie 同理；第一次連線約一分半鐘（下載 coder 程式與 VS Code Server）。可以現場示範 ssh bastion 跑 kubectl get nodes，或在 Coder 網頁按 VS Code Desktop。
+      </div>
+    </section>
+
     <!-- ==================== SLIDE 20: GUARDRAILS ==================== -->
     <section class="slide" data-title="刻意放寬的邊界與 9 條正式環境紅線" data-section="PART 05 · 紅線、動手試與 Q&A">
       <div class="slide-head">
@@ -2488,7 +2555,7 @@ spec:
   <footer class="deck-footer">
     <div class="nav-controls">
       <button type="button" class="nav-btn" id="btn-prev" aria-label="上一頁">← 上一頁</button>
-      <span class="slide-counter" id="slide-counter">1 / 33</span>
+      <span class="slide-counter" id="slide-counter">1 / 35</span>
       <button type="button" class="nav-btn" id="btn-next" aria-label="下一頁">下一頁 →</button>
     </div>
     <div class="footer-hints">
@@ -2503,7 +2570,7 @@ spec:
   <!-- Overview Grid Modal -->
   <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="投影片總覽">
     <div class="overview-head">
-      <h3>投影片總覽（共 24 頁 · 點擊跳轉）</h3>
+      <h3>投影片總覽（共 35 頁 · 點擊跳轉）</h3>
       <button type="button" class="chrome-btn" id="btn-overview-close">關閉 <kbd>Esc</kbd></button>
     </div>
     <div class="overview-grid" id="overview-grid"></div>
@@ -2699,6 +2766,25 @@ spec:
         }
       }, true);
 
+    })();
+  </script>
+  <script>
+    // 把 1220x700 的投影片畫布縮放到剛好塞滿舞台（扣掉 padding），
+    // 視窗大小、全螢幕、講者備忘抽屜開關都會重算。窄螢幕（<=980px）改成直式捲動，不縮放。
+    (function () {
+      const stage = document.getElementById("deck-stage");
+      const root = document.documentElement;
+      function fitDeck() {
+        if (window.innerWidth <= 980) { root.style.setProperty("--deck-scale", "1"); return; }
+        const cs = getComputedStyle(stage);
+        const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const scale = Math.max(0.3, Math.min(w / 1220, h / 700));
+        root.style.setProperty("--deck-scale", scale.toFixed(4));
+      }
+      new ResizeObserver(fitDeck).observe(stage);
+      window.addEventListener("resize", fitDeck);
+      fitDeck();
     })();
   </script>
 </body>

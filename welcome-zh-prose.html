@@ -1434,7 +1434,7 @@
               <h4 class="svc-item-name">Coder 雲端開發環境（Workspace ＋ 網頁版 VS Code）</h4>
               <div class="svc-item-badges"><span class="tag tag-good">v2.40.2 · Bastion Docker</span><a class="tag tag-neutral" href="https://coder.dough-ops.com" target="_blank" rel="noopener">coder.dough-ops.com</a></div>
             </div>
-            <p>跑在 Bastion Docker（搭配 PostgreSQL 16，資料與使用者家目錄持久化於 <code>/userap/coder</code>），內建 <code>bastion-dev</code> Workspace 範本，開啟即帶有 <code>kubectl</code>、各節點 SSH 連線與瀏覽器版 VS Code（<code>code-server</code>）。為收斂帳號來源，已關閉 Coder 預設的 GitHub OAuth，只保留 <strong>Cloudflare Access OIDC</strong>（「用 Cloudflare 登入」）與存於 <code>ansible-vault</code> 的備援管理員密碼（<code>coder_admin_password</code>）。</p>
+            <p>跑在 Bastion Docker（搭配 PostgreSQL 16，資料與使用者家目錄持久化於 <code>/userap/coder</code>），內建 <code>bastion-dev</code> Workspace 範本，開啟即帶有 <code>kubectl</code>、各節點 SSH 連線與瀏覽器版 VS Code（<code>code-server</code>）。為收斂帳號來源，已關閉 Coder 預設的 GitHub OAuth，只保留「用 Cloudflare 登入」（經 Keycloak 轉接 Cloudflare Access，登入不會幾分鐘就失效）與存於 <code>ansible-vault</code> 的備援管理員密碼（<code>coder_admin_password</code>）。裝了 <code>cloudflared</code> 也能用桌面版 VS Code 連進 Workspace，見 <a href="#local-access">5.3</a>。</p>
             <p class="svc-item-meta"><strong>權限與實作：</strong>首次以 Cloudflare 登入自動建帳後，<code>coder-owner-sync</code> timer 會於 1 分鐘內將帳號升為 Owner，即可直接建立或自訂 Workspace 範本。</p>
           </div>
         </div>
@@ -2572,6 +2572,92 @@ cat /etc/docker/daemon.json
             <p>延伸閱讀：<a href="user-guide.html">user-guide.html</a>、<a href="internal-tools.html">internal-tools.html</a>、<a href="role-vault.html">role-vault.html</a>、<a href="role-argocd.html">role-argocd.html</a>。</p>
           </div>
         </details>
+
+        <h3 id="local-access" data-slide-stop>5.3 從自己的電腦直連：終端機 SSH 與桌面版 VS Code <a class="anchor-link" href="#local-access">#</a></h3>
+
+        <p>電腦裝了 <code>cloudflared</code>，進 bastion 和打開 Coder workspace 就不必再開瀏覽器。<code>cloudflared</code> 是 Cloudflare 的命令列工具，在這裡只做一件事：替不會處理登入頁的程式向 Cloudflare Access 拿通行證。登入走的還是 GitHub，所以只看你是不是 DoughOps GitHub org 的成員，電腦上不留長期有效的私鑰，bastion 也不必對外開任何埠。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>用法</th><th>你做的事</th><th>連到哪裡</th><th>怎麼通過 Access</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>終端機 SSH</strong></td><td>打 <code>ssh bastion</code>（<code>scp</code>、<code>rsync</code>、<code>ssh -L</code> 也通）</td><td>bastion 本機，登入為 <code>ubuntu</code></td><td>每次連線換一張幾分鐘就過期的 SSH 憑證</td></tr>
+              <tr><td><strong>桌面版 VS Code</strong></td><td>在 Coder 網頁按 <strong>VS Code Desktop</strong></td><td>自己的 Coder workspace 容器</td><td>Coder 擴充套件把 Access token 放進 <code>cf-access-token</code> header</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-walkthrough">
+          <div class="code-block" data-filename="自己電腦的終端機（實測輸出）" data-lang="bash" data-highlight="1,5">
+            <pre><code>$ ssh bastion 'hostname; whoami; kubectl get nodes --no-headers | wc -l'
+bastion
+ubuntu
+8
+$ scp ./notes.md bastion:/tmp/</code></pre>
+          </div>
+        </div>
+
+        <p>第一次 <code>ssh</code> 會跳出瀏覽器走一次 GitHub 登入，之後一個月內不用再登入；憑證裡的帳號名稱是 email 前綴，bastion 的登入紀錄對得上是誰。跟 <code>make ssh</code> 不同，這條路不需要 vault 密碼，也不用拿共用私鑰。</p>
+        <p>桌面版 VS Code 的按鈕在 Coder workspace 頁面上，就在網頁版 VS Code 旁邊。按下去，電腦上的 VS Code 開一個新視窗，透過 Remote-SSH 連進 workspace，打開 <code>/home/coder</code>（也就是 bastion 的 <code>/userap/&lt;你的 Coder 帳號&gt;</code>）。主題、快捷鍵和擴充套件是自己的，終端機裡的 <code>kubectl</code> 與 <code>ssh &lt;節點名稱&gt;</code> 都設定好了，跑起來的服務埠可以從 Ports 面板轉到自己的 <code>localhost</code>。實測第一次連線大約一分半鐘，多半花在下載約 50 MB 的 <code>coder</code> 程式和在 workspace 裡裝 VS Code Server，之後再開就快得多。</p>
+
+        <div class="diagram-card" title="點擊放大連線路徑圖">
+          <svg viewBox="0 0 880 300" width="100%" role="img" aria-label="兩條連線路徑：上方是終端機 ssh 經 cloudflared 拿短效憑證，穿過 Cloudflare Access 與 bastion 的 Tunnel 進到 sshd；下方是桌面版 VS Code 的 Coder 擴充套件帶著 cf-access-token header，穿過 Cloudflare Access 到 Coder server，再經 Coder 的中繼連到 workspace 容器。">
+            <rect x="10" y="20" width="190" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="105" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">自己的電腦</text>
+            <rect x="26" y="66" width="158" height="74" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="92" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">終端機 ssh</text>
+            <text x="105" y="112" text-anchor="middle" font-size="11" fill="var(--ink-muted)">ProxyCommand</text>
+            <text x="105" y="128" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared access ssh</text>
+            <rect x="26" y="170" width="158" height="90" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="194" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">桌面版 VS Code</text>
+            <text x="105" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">Coder 擴充套件</text>
+            <text x="105" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">headerCommand 呼叫</text>
+            <text x="105" y="246" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared 取 token</text>
+
+            <rect x="290" y="20" width="200" height="260" rx="12" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="390" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">Cloudflare Access</text>
+            <text x="390" y="64" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">GitHub org 成員才放行</text>
+            <rect x="306" y="80" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">ssh.dough-ops.com</text>
+            <text x="390" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">簽發短效 SSH 憑證</text>
+            <rect x="306" y="186" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="208" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">coder.dough-ops.com</text>
+            <text x="390" y="226" text-anchor="middle" font-size="11" fill="var(--ink-muted)">檢查 cf-access-token</text>
+
+            <rect x="580" y="20" width="290" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="725" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">bastion（經 Cloudflare Tunnel）</text>
+            <rect x="596" y="80" width="258" height="52" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="725" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">sshd</text>
+            <text x="725" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">信任 Access 的 SSH CA，登入 ubuntu</text>
+            <rect x="596" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="655" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">Coder server</text>
+            <text x="655" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">API 與中繼</text>
+            <text x="655" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">（DERP）</text>
+            <rect x="736" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="795" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">workspace</text>
+            <text x="795" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">你的容器</text>
+            <text x="795" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">/home/coder</text>
+
+            <line x1="184" y1="103" x2="306" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="106" x2="596" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="184" y1="215" x2="306" y2="212" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="212" x2="596" y2="210" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="714" y1="210" x2="736" y2="210" stroke="var(--good)" stroke-width="2"/>
+          </svg>
+          <div class="diagram-caption">
+            <span>圖：從自己電腦連進平台的兩條路徑。上面是終端機 SSH，下面是桌面版 VS Code；兩條都先通過 Cloudflare Access，再經 bastion 的 Tunnel 進到服務本身。</span>
+            <span class="diagram-zoom-hint">點擊放大</span>
+          </div>
+        </div>
+
+        <div class="callout pitfall">
+          <div class="callout-title">已知限制：延遲、中繼與重新登入</div>
+          <p><strong>連到 Cloudflare 超過 250 ms，Coder 擴充套件會登入失敗。</strong>擴充套件跑在 Node.js 上，Node 遇到一個網址有好幾個 IP 時，每個 IP 只等 250 ms，全部等不到就放棄，VS Code 會跳出「Failed to log in to Coder server」與一串 <code>connect ETIMEDOUT</code>。一般網路實測只要 11 ms，只有網路繞了遠路才會碰到，例如透過 VPN 從別的國家出去；終端機 <code>ssh</code> 不受影響。</p>
+          <p><strong>workspace 的連線走 Coder 的中繼（DERP）。</strong>電腦和 workspace 打不通直連時，Coder 改走 Coder server 內建的中繼，功能一樣，打字延遲略高。</p>
+          <p><strong>Coder 的 Access token 每 24 小時到期。</strong>到期後 <code>cloudflared</code> 會再開一次瀏覽器；瀏覽器還記得 GitHub 登入，一閃就過去了。</p>
+        </div>
       </section>
 
       <!-- ================= CHAPTER 06 ================= -->
@@ -2920,6 +3006,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
         <li><a class="toc-link" href="#user-deploy-guide"><span class="toc-num">05</span>日常開發與服務部署</a></li>
         <li><a class="toc-link toc-sub" href="#gitops-and-storage">5.1 GHCR、GitLab 與 ArgoCD</a></li>
         <li><a class="toc-link toc-sub" href="#quick-deploy-code">5.2 最小上線、VSO 與 NFS</a></li>
+        <li><a class="toc-link toc-sub" href="#local-access">5.3 本機 SSH 與桌面版 VS Code</a></li>
         <li><a class="toc-link" href="#maintainer-iac-guide"><span class="toc-num">06</span>修改與重建平台本身</a></li>
         <li><a class="toc-link toc-sub" href="#three-ship-paths">6.1 Bastion 雙 Runner 變更</a></li>
         <li><a class="toc-link toc-sub" href="#rebuild-and-rules">6.2 四種重建與順序</a></li>

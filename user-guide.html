@@ -22,7 +22,6 @@
       <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link active" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
-      <a class="nav-link" href="local-access-zh-prose.html"><span class="icon">💻</span> 從本機直連</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
       <a class="nav-link" href="glossary.html"><span class="icon">📖</span> 術語表</a>
     </div>
@@ -276,7 +275,7 @@ spec:
       <tr><td>HashiCorp Vault</td><td class="mono">vault.dough-ops.com</td><td>秘密管理，網頁 UI 與 API，跑在 bastion 上，見 <a href="role-vault.html">Role: vault</a></td><td>Cloudflare Access，再以 OIDC 免密碼登入 Vault</td></tr>
       <tr><td>ArgoCD</td><td class="mono">argocd.dough-ops.com</td><td>GitOps 持續部署，內建 <code>in-cluster</code> target 可管理這個叢集，見 <a href="role-argocd.html#login">Role: argocd § 登入</a></td><td>Cloudflare Access，登入頁有 OIDC 選項，另有 ArgoCD 自己的 admin 帳密</td></tr>
       <tr><td>GitLab</td><td class="mono">gitlab.dough-ops.com</td><td>自架 GitLab CE，ArgoCD 的 repo 來源與 CI/CD，跑在 bastion 上，見 <a href="role-gitlab.html">Role: gitlab</a></td><td>網頁介面走 Cloudflare Access 加 OIDC 自動登入。<code>git</code> 與 API 的非互動存取只靠 GitLab 自己的 token</td></tr>
-      <tr><td>Coder</td><td class="mono">coder.dough-ops.com</td><td>雲端開發環境：一鍵開出自己的 workspace，裡面有 VS Code、<code>kubectl</code>，也能 <code>ssh</code> 到各節點（等同在 bastion 上操作），家目錄在 bastion 的 <code>/userap/&lt;使用者名稱&gt;</code>。見 <a href="role-coder.html">Role: coder</a></td><td>Cloudflare Access，再以 OIDC 登入 Coder，登入後自動是 Owner。裝了 <code>cloudflared</code> 也能用桌面版 VS Code 連進 workspace，見 <a href="local-access-zh-prose.html">從本機直連</a></td></tr>
+      <tr><td>Coder</td><td class="mono">coder.dough-ops.com</td><td>雲端開發環境：一鍵開出自己的 workspace，裡面有 VS Code、<code>kubectl</code>，也能 <code>ssh</code> 到各節點（等同在 bastion 上操作），家目錄在 bastion 的 <code>/userap/&lt;使用者名稱&gt;</code>。見 <a href="role-coder.html">Role: coder</a></td><td>Cloudflare Access，再以 OIDC 登入 Coder，登入後自動是 Owner。裝了 <code>cloudflared</code> 也能用桌面版 VS Code 連進 workspace，見 <a href="welcome-zh-prose.html#local-access">平台導覽 5.3</a></td></tr>
       <tr><td>技術文件站</td><td class="mono">docs.dough-ops.com</td><td>你正在看的內容，叢集內版本</td><td>Cloudflare Access</td></tr>
       <tr><td>ingress 展示頁</td><td class="mono">test.dough-ops.com</td><td>驗證 ingress 路徑的最小 nginx 範例，上面「部署一個網頁」抄的就是它</td><td>Cloudflare Access</td></tr>
       <tr><td>成果展示頁</td><td class="mono">showcase.dough-ops.com</td><td>專案成果展示</td><td>Cloudflare Access</td></tr>
