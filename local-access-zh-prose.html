@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>從自己的電腦直連 DoughOps：終端機 SSH 與桌面版 VS Code</title>
+  <meta name="description" content="裝好 cloudflared 之後，在自己的電腦用 ssh bastion 登入 bastion，並用桌面版 VS Code 打開 Coder workspace 的功能展示。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M8 10h16v3H8zm0 6h12v3H8zm0 6h9v3H8z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --ink: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-solid: #1D4ED8;
+      --accent-on-solid: #FFFFFF;
+      --accent-on-solid-muted: #DBEAFE;
+      --accent-soft: #EFF6FF;
+      --accent-border: #BFDBFE;
+
+      --good: #047857;
+      --good-soft: #ECFDF5;
+      --good-border: #A7F3D0;
+
+      --warn: #B45309;
+      --warn-soft: #F8FAFC;
+      --warn-border: #F59E0B;
+
+      --danger: #BE123C;
+      --danger-soft: #FFF1F2;
+      --danger-border: #FECDD3;
+
+      --code-bg: #0F172A;
+      --code-header: #1E293B;
+      --code-ink: #F1F5F9;
+      --code-muted: #94A3B8;
+      --code-hl-bg: rgba(56, 189, 248, 0.16);
+      --code-hl-bar: #38BDF8;
+      --code-pulse-bg: rgba(96, 165, 250, 0.30);
+      --code-pulse-bar: #60A5FA;
+
+      --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --base-size: 16px;
+      --content-max: 860px;
+      --toc-width: 268px;
+      --topbar-h: 54px;
+      --radius: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B101B;
+      --surface: #111827;
+      --surface-subtle: #1E293B;
+      --ink: #F1F5F9;
+      --ink-secondary: #CBD5E1;
+      --ink-muted: #94A3B8;
+      --border: #1F2937;
+      --border-strong: #334155;
+
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-solid: #1E40AF;
+      --accent-on-solid: #F8FAFC;
+      --accent-on-solid-muted: #BFDBFE;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+
+      --good: #34D399;
+      --good-soft: rgba(16, 185, 129, 0.12);
+      --good-border: rgba(52, 211, 153, 0.34);
+
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.10);
+      --warn-border: rgba(251, 191, 36, 0.42);
+
+      --danger: #FB7185;
+      --danger-soft: rgba(244, 63, 94, 0.13);
+      --danger-border: rgba(251, 113, 133, 0.34);
+
+      --code-bg: #090D16;
+      --code-header: #131B2B;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--topbar-h) + 28px);
+      font-size: var(--base-size);
+    }
+    html.present-mode { font-size: 18px; }
+    [data-slide-stop] { scroll-margin-top: calc(var(--topbar-h) + 22px); }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body.present-mode {
+      --content-max: 920px;
+      --toc-width: 248px;
+    }
+    body.present-mode .talk-section { padding-bottom: 2.5rem; }
+    body.present-mode .hero-meta-extra { display: none; }
+    body.present-mode .toc-aside { top: calc(var(--topbar-h) + 0.5rem); }
+    body.present-mode .toc-title { margin-bottom: 0.2rem; }
+    body.present-mode .toc-list li { margin-bottom: 0.02rem; }
+    body.present-mode .toc-link { padding: 0.11rem 0.3rem; font-size: 0.66rem; line-height: 1.2; }
+    body.present-mode .toc-link.toc-sub { padding-left: 0.8rem; font-size: 0.61rem; }
+    body.present-mode .toc-shortcuts {
+      margin-top: 0.34rem;
+      padding-top: 0.32rem;
+      font-size: 0.59rem;
+      line-height: 1.36;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.12rem 0.34rem;
+    }
+
+    /* Top Sticky Control Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--topbar-h);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.15rem;
+      gap: 0.75rem;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+    .topbar-back {
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.18rem 0.48rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .topbar-back:hover { border-color: var(--accent); color: var(--accent); }
+    .topbar-title {
+      font-weight: 660;
+      font-size: 0.87rem;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-section-indicator {
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 620;
+      flex-shrink: 0;
+    }
+
+    .topbar-controls { display: flex; align-items: center; gap: 0.38rem; flex-shrink: 0; }
+    .ctrl-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.28rem 0.58rem;
+      font-size: 0.76rem;
+      font-weight: 560;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+    .ctrl-btn.active {
+      background: var(--accent-solid);
+      color: var(--accent-on-solid);
+      border-color: var(--accent-solid);
+    }
+    .ctrl-btn kbd {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      opacity: 0.78;
+      padding: 0.04rem 0.24rem;
+      border-radius: 4px;
+      background: rgba(128,128,128,0.14);
+    }
+    .ctrl-btn.active kbd { background: rgba(255,255,255,0.2); opacity: 0.95; }
+    .progress-track { position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px; background: transparent; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+
+    /* Main 2-Column Layout */
+    .page-shell {
+      max-width: calc(var(--content-max) + var(--toc-width) + 4.2rem);
+      margin: 0 auto;
+      padding: 2rem 1.35rem 5rem;
+      display: grid;
+      grid-template-columns: minmax(0, var(--content-max)) var(--toc-width);
+      gap: 2.25rem;
+      align-items: start;
+      justify-content: center;
+    }
+    main { min-width: 0; }
+
+    /* Hero Header */
+    .doc-hero {
+      padding-bottom: 1.75rem;
+      margin-bottom: 2.15rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .doc-kicker {
+      font-size: 0.76rem;
+      font-weight: 680;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 0.48rem;
+    }
+    h1 {
+      font-size: 2rem;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.85rem;
+      font-weight: 780;
+    }
+    .doc-lead { font-size: 1.03rem; color: var(--ink-secondary); margin: 0 0 1.05rem; max-width: 72ch; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 0.45rem 1.2rem; font-size: 0.82rem; color: var(--ink-muted); }
+    .hero-meta span strong { color: var(--ink); font-weight: 620; }
+
+    .agenda-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 0.56rem;
+      margin-top: 1.2rem;
+    }
+    .agenda-card {
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.56rem 0.74rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .agenda-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .agenda-num {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 680;
+      color: var(--accent);
+      margin-bottom: 0.12rem;
+    }
+    .agenda-label { display: block; font-size: 0.8rem; font-weight: 620; color: var(--ink); line-height: 1.35; }
+
+    /* Document Sections */
+    .talk-section {
+      padding-top: 0.85rem;
+      padding-bottom: 2.2rem;
+      margin-bottom: 1.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .talk-section:last-of-type { border-bottom: none; }
+    .section-header { margin-bottom: 1.15rem; }
+    .section-meta { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.3rem; font-size: 0.78rem; }
+    .chapter-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.08rem 0.44rem;
+      border-radius: 5px;
+    }
+    .phase-tag { color: var(--ink-muted); font-weight: 620; letter-spacing: 0.02em; }
+    h2 {
+      font-size: 1.45rem;
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      margin: 0;
+      font-weight: 740;
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+    }
+    h3 {
+      font-size: 1.11rem;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
+      margin: 1.85rem 0 0.65rem;
+      font-weight: 680;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+    .anchor-link {
+      font-size: 0.84em;
+      color: var(--ink-muted);
+      text-decoration: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    h2:hover .anchor-link, h3:hover .anchor-link { opacity: 0.85; }
+
+    p { margin: 0 0 0.92rem; color: var(--ink); }
+    ul, ol { margin: 0 0 1.05rem; padding-left: 1.35rem; }
+    li { margin-bottom: 0.42rem; }
+    li strong { color: var(--ink); }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.83em;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.06em 0.32em;
+      border-radius: 5px;
+      color: var(--accent);
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 0.92rem 1.08rem;
+      margin: 1.1rem 0;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+    }
+    .callout.takeaway { border-color: var(--good-border); background: var(--good-soft); border-left-color: var(--good); }
+    .callout.pitfall { border-color: var(--warn-border); background: var(--warn-soft); border-left-color: var(--warn); }
+    .callout.danger { border-color: var(--danger-border); background: var(--danger-soft); border-left-color: var(--danger); }
+    .callout-title {
+      font-size: 0.79rem;
+      font-weight: 720;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.32rem;
+      color: var(--accent);
+    }
+    .callout.takeaway .callout-title { color: var(--good); }
+    .callout.pitfall .callout-title { color: var(--warn); }
+    .callout.danger .callout-title { color: var(--danger); }
+    .callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+
+    /* Chapter 02 Only: Clear 3-Level Visual Hierarchy (Category Header -> Full-Width Service Row -> Takeaway Strip) */
+    #platform-services h3 {
+      margin: 2.35rem 0 0.8rem;
+      padding: 0.42rem 0.85rem;
+      font-size: 1.18rem;
+      font-weight: 760;
+      color: var(--ink);
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, transparent 92%);
+      border-radius: 0 8px 8px 0;
+    }
+    .svc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      margin: 0.95rem 0 1.45rem;
+    }
+    .svc-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      padding: 0;
+    }
+    .svc-item-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem 0.75rem;
+      padding: 0.62rem 1.08rem;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .svc-item-name {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+    .svc-item-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .svc-item > p:not(.svc-item-meta) {
+      margin: 0.8rem 1.08rem 0;
+      font-size: 0.915rem;
+      color: var(--ink);
+      line-height: 1.74;
+    }
+    .svc-item > p.svc-item-meta {
+      margin: 0.68rem 1.08rem 0.92rem;
+      padding: 0.5rem 0.8rem;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      line-height: 1.56;
+    }
+    .svc-item-meta strong { color: var(--accent); font-weight: 660; }
+
+    /* Metric Strip */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.72rem;
+      margin: 1.1rem 0 1.32rem;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.78rem 0.88rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .metric-value { font-size: 1.34rem; font-weight: 760; letter-spacing: -0.02em; color: var(--accent); line-height: 1.2; }
+    .metric-label { font-size: 0.78rem; color: var(--ink-secondary); margin-top: 0.22rem; line-height: 1.4; }
+
+    /* Diagram Card */
+    .diagram-card {
+      margin: 1.2rem 0 1.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.88rem 0.88rem 0.65rem;
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .diagram-card:hover { border-color: var(--accent-border); box-shadow: var(--shadow-md); }
+    .diagram-card svg { display: block; width: 100%; height: auto; }
+    .diagram-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.56rem;
+      padding-top: 0.46rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      gap: 0.75rem;
+    }
+    .diagram-zoom-hint { font-size: 0.73rem; color: var(--accent); font-weight: 620; white-space: nowrap; }
+
+    /* Interactive Tabs */
+    .tab-group {
+      margin: 1.05rem 0 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.46rem 0.58rem;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 0.32rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 620;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--ink); background: var(--surface); border-color: var(--border); }
+    .tab-btn.active {
+      background: var(--accent-solid);
+      color: var(--accent-on-solid);
+      border-color: var(--accent-solid);
+    }
+    .tab-panel { display: none; padding: 0.92rem 1.06rem; }
+    .tab-panel.active { display: block; }
+    .tab-panel > *:last-child { margin-bottom: 0; }
+    .tab-print-heading { display: none; font-size: 0.86rem; font-weight: 700; color: var(--accent); margin-bottom: 0.4rem; }
+
+    /* Interactive Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0.88rem 0 0.68rem;
+    }
+    .filter-pill {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.68rem;
+      font-size: 0.76rem;
+      font-weight: 610;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .filter-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-pill.active {
+      background: var(--accent-solid);
+      color: var(--accent-on-solid);
+      border-color: var(--accent-solid);
+    }
+    .filter-count {
+      margin-left: auto;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+    tr.filter-hidden { display: none; }
+    tr.search-flash td { background: var(--accent-soft) !important; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0 1.28rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      text-align: left;
+      padding: 0.56rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-subtle);
+      font-weight: 680;
+      font-size: 0.77rem;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      font-size: 0.71rem;
+      font-weight: 650;
+      padding: 0.06rem 0.38rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .tag-good { background: var(--good-soft); color: var(--good); border: 1px solid var(--good-border); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+    .tag-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .tag-neutral { background: var(--surface-subtle); color: var(--ink-secondary); border: 1px solid var(--border); }
+
+    /* Side-by-Side Code Walkthrough */
+    .code-walkthrough {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(220px, 1fr);
+      gap: 0.88rem;
+      align-items: start;
+      margin: 1.08rem 0 1.38rem;
+    }
+    .code-walkthrough .code-block { margin: 0; }
+    .code-walkthrough .code-block pre { font-size: 0.76rem; }
+    .code-notes { display: flex; flex-direction: column; gap: 0.48rem; min-width: 0; }
+    .code-note {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-border);
+      border-radius: 8px;
+      padding: 0.55rem 0.72rem;
+      font-family: inherit;
+      font-size: 0.81rem;
+      line-height: 1.46;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      overflow-wrap: break-word;
+    }
+    .code-note code { overflow-wrap: anywhere; }
+    .code-note:hover, .code-note.active {
+      border-color: var(--accent);
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .code-note-lines {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.04rem 0.34rem;
+      border-radius: 4px;
+      margin-bottom: 0.2rem;
+    }
+    .code-note-title { display: block; font-weight: 680; color: var(--ink); margin-bottom: 0.1rem; }
+    .code-note-desc { display: block; color: var(--ink-secondary); font-size: 0.78rem; }
+
+    /* Code Blocks */
+    .code-block {
+      margin: 1.02rem 0 1.28rem;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--code-bg);
+      border: 1px solid #2A323D;
+      box-shadow: var(--shadow-sm);
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.42rem 0.78rem;
+      background: var(--code-header);
+      border-bottom: 1px solid #2A323D;
+      font-size: 0.73rem;
+      color: var(--code-muted);
+      gap: 0.5rem;
+    }
+    .code-header-left { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+    .code-filename {
+      font-family: var(--font-mono);
+      color: #D2DAE4;
+      font-weight: 620;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .code-lang {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      padding: 0.04rem 0.32rem;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+      color: #9FB0C4;
+    }
+    .code-hl-note { font-size: 0.67rem; color: #6AD0E5; font-family: var(--font-mono); white-space: nowrap; }
+    .copy-btn {
+      appearance: none;
+      background: rgba(255,255,255,0.08);
+      color: #D2DAE4;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 5px;
+      padding: 0.15rem 0.46rem;
+      font-size: 0.7rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.16); }
+    .copy-btn.copied { background: #1E6B4B; border-color: #2E8B63; color: #FFFFFF; }
+    .code-block pre {
+      margin: 0;
+      padding: 0.72rem 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+      color: var(--code-ink);
+    }
+    .code-line {
+      display: grid;
+      grid-template-columns: 2.6rem minmax(0, 1fr);
+      padding-right: 0.85rem;
+      border-left: 3px solid transparent;
+      transition: background-color 0.2s ease;
+    }
+    .code-line.hl { background: var(--code-hl-bg); border-left-color: var(--code-hl-bar); }
+    .code-line.pulse { background: var(--code-pulse-bg) !important; border-left-color: var(--code-pulse-bar) !important; }
+    .line-num {
+      user-select: none;
+      text-align: right;
+      padding-right: 0.7rem;
+      color: var(--code-muted);
+      font-size: 0.78em;
+    }
+    .code-line.hl .line-num { color: #79D4E8; font-weight: 700; }
+    .code-line.pulse .line-num { color: #F7C97E; font-weight: 700; }
+    .line-text { white-space: pre; }
+
+    /* Progressive Disclosure (<details class="deep-dive">) */
+    details.deep-dive {
+      margin: 0.9rem 0 1.18rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    details.deep-dive[open] { border-color: var(--accent-border); }
+    details.deep-dive.qa-item { border-left: 3.5px solid var(--accent); }
+    details.deep-dive.search-flash, .search-flash {
+      box-shadow: 0 0 0 3px var(--accent-border);
+      border-color: var(--accent);
+    }
+    details.deep-dive > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      font-weight: 640;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: var(--surface-subtle);
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    details.deep-dive > summary::-webkit-details-marker { display: none; }
+    details.deep-dive > summary:hover { background: var(--accent-soft); }
+    .summary-left { display: flex; align-items: center; gap: 0.46rem; }
+    .summary-chevron {
+      display: inline-block;
+      width: 0.85rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--accent);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    details.deep-dive[open] .summary-chevron { transform: rotate(90deg); }
+    .badge {
+      font-size: 0.69rem;
+      font-weight: 620;
+      color: var(--ink-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .deep-dive-body { padding: 0.94rem 1.08rem 1.06rem; border-top: 1px solid var(--border); }
+    .deep-dive-body > *:last-child { margin-bottom: 0; }
+
+    /* Pitfall Cards */
+    .pitfall-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 0.86rem 1.02rem;
+      margin: 0.88rem 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .pitfall-item h3 { margin: 0 0 0.42rem; font-size: 0.98rem; }
+    .pitfall-grid { display: grid; gap: 0.34rem; font-size: 0.89rem; }
+    .pitfall-row strong { display: inline-block; min-width: 4.2rem; color: var(--ink-secondary); }
+
+    /* Dual-Level Sticky Right TOC */
+    .toc-aside {
+      position: sticky;
+      top: calc(var(--topbar-h) + 1rem);
+      max-height: calc(100vh - var(--topbar-h) - 1.4rem);
+      overflow-y: auto;
+      padding-left: 0.88rem;
+      border-left: 1px solid var(--border);
+    }
+    .toc-title {
+      font-size: 0.7rem;
+      font-weight: 720;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 0.44rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .toc-list { list-style: none; margin: 0; padding: 0; }
+    .toc-list li { margin-bottom: 0.1rem; }
+    .toc-link {
+      display: flex;
+      align-items: baseline;
+      gap: 0.38rem;
+      text-decoration: none;
+      font-size: 0.77rem;
+      line-height: 1.3;
+      color: var(--ink-secondary);
+      padding: 0.2rem 0.38rem;
+      border-radius: 6px;
+      border-left: 2px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .toc-link.toc-sub { padding-left: 0.96rem; font-size: 0.71rem; color: var(--ink-muted); }
+    .toc-link:hover { color: var(--ink); background: var(--surface-subtle); }
+    .toc-link.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 660;
+      border-left-color: var(--accent);
+    }
+    .toc-num { font-family: var(--font-mono); font-size: 0.65rem; color: var(--ink-muted); flex-shrink: 0; min-width: 1.25rem; }
+    .toc-link.active .toc-num { color: var(--accent); }
+    .toc-shortcuts {
+      margin-top: 0.82rem;
+      padding-top: 0.62rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+    .toc-shortcuts kbd {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.02rem 0.24rem;
+      color: var(--ink);
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 2.5rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* Instant Search Modal */
+    .search-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(15, 19, 24, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 9vh 1rem 2rem;
+    }
+    .search-modal.open { display: flex; }
+    .search-panel {
+      width: min(650px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 22px 56px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+    }
+    .search-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.76rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    .search-results { max-height: 56vh; overflow-y: auto; padding: 0.42rem; }
+    .search-item {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.56rem 0.74rem;
+      cursor: pointer;
+      display: block;
+      font-family: inherit;
+      transition: background 0.1s ease;
+    }
+    .search-item:hover, .search-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+    .search-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.16rem; }
+    .search-item-title { font-weight: 660; font-size: 0.86rem; color: var(--ink); }
+    .search-item-kind {
+      font-size: 0.66rem;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.04rem 0.36rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .search-item-snippet {
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+      line-height: 1.44;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .search-footer {
+      padding: 0.42rem 0.9rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      display: flex;
+      gap: 0.9rem;
+    }
+    .search-footer kbd {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.02rem 0.26rem;
+      color: var(--ink);
+    }
+    .search-empty { padding: 1.4rem 1rem; text-align: center; font-size: 0.85rem; color: var(--ink-muted); }
+    mark.search-hl { background: var(--warn-soft); color: var(--warn); padding: 0 0.12rem; border-radius: 3px; font-weight: 650; }
+
+    /* Diagram Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(15, 19, 24, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 1.4rem;
+      max-width: 94vw;
+      max-height: 90vh;
+      width: 1120px;
+      overflow: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      cursor: default;
+    }
+    .lightbox-inner svg { width: 100%; height: auto; display: block; }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.8rem;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 1.15rem 4rem; }
+      .toc-aside { display: none; }
+      .topbar-title { max-width: 34vw; }
+    }
+    @media (max-width: 860px) {
+      .code-walkthrough { grid-template-columns: minmax(0, 1fr); }
+      .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar-section-indicator { display: none; }
+    }
+
+    /* Print / PDF Friendly */
+    @media print {
+      :root, [data-theme="dark"] {
+        --bg: #FFFFFF;
+        --surface: #FFFFFF;
+        --surface-subtle: #F8FAFC;
+        --ink: #0F172A;
+        --ink-secondary: #334155;
+        --ink-muted: #64748B;
+        --border: #CBD5E1;
+        --border-strong: #94A3B8;
+        --accent: #1D4ED8;
+        --accent-solid: #1D4ED8;
+        --accent-on-solid: #FFFFFF;
+        --accent-soft: #EFF6FF;
+        --accent-border: #BFDBFE;
+        --good: #047857;
+        --good-soft: #ECFDF5;
+        --good-border: #A7F3D0;
+        --warn: #B45309;
+        --warn-soft: #F8FAFC;
+        --warn-border: #F59E0B;
+        --danger: #BE123C;
+        --danger-soft: #FFF1F2;
+        --danger-border: #FECDD3;
+      }
+      .topbar, .toc-aside, .diagram-zoom-hint, .copy-btn, .search-modal, .lightbox, .tab-bar, .filter-bar { display: none !important; }
+      .page-shell { display: block; max-width: 100%; padding: 0; }
+      body { background: #FFFFFF !important; color: #0F172A !important; font-size: 10.5pt; }
+      .talk-section { border-bottom: 1px solid #E2E8F0; }
+      .code-walkthrough { display: block; }
+      .code-notes { margin-top: 0.6rem; }
+      .tab-panel { display: block !important; border-top: 1px solid #E2E8F0; }
+      .tab-print-heading { display: block !important; }
+      tr.filter-hidden { display: table-row !important; }
+      .code-block { background: #F8FAFC !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
+      .code-header { background: #F1F5F9 !important; border-bottom: 1px solid #CBD5E1 !important; color: #334155 !important; }
+      .code-filename, .code-lang, .code-hl-note { color: #0F172A !important; }
+      .code-block pre { color: #0F172A !important; }
+      .line-num { color: #64748B !important; }
+      .code-line.hl { background: #EFF6FF !important; border-left-color: #1D4ED8 !important; }
+      details.deep-dive { border: 1px solid #CBD5E1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="topbar-back" href="index.html" title="回到多頁文件站總覽">← 文件站</a>
+      <span class="topbar-title">從自己的電腦直連 DoughOps</span>
+      <span class="topbar-section-indicator" id="active-section-pill">01 · 1/5</span>
+    </div>
+    <div class="topbar-controls">
+      <button type="button" class="ctrl-btn" id="btn-search" title="全文快搜（快捷鍵 / 或 Ctrl+K）">
+        搜尋 <kbd>/</kbd>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-present" title="切換投影放大閱讀模式 (快捷鍵 P)">
+        投影放大 <kbd>P</kbd>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-expand" title="展開或收合全部參考區塊 (快捷鍵 E)">
+        展開細節 <kbd>E</kbd>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-theme" title="切換深淺色主題">
+        深色
+      </button>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </header>
+
+  <div class="page-shell">
+    <main id="main-content">
+      <header class="doc-hero">
+        <div class="doc-kicker">DOUGHOPS INTERNAL PLATFORM · CLOUDFLARED · CODER</div>
+        <h1>從自己的電腦直連 DoughOps：終端機 SSH 與桌面版 VS Code</h1>
+        <p class="doc-lead">電腦裝了 <code>cloudflared</code> 之後，有兩件原本得開瀏覽器才能做的事，可以直接在自己的電腦上做：在終端機打 <code>ssh bastion</code> 登入 bastion，以及用桌面版 VS Code 打開自己的 Coder workspace。兩條路都用 GitHub 帳號通過 Cloudflare Access，不用拿共用私鑰，bastion 也不必對外開任何埠。這一頁展示裝好之後能怎麼用，安裝步驟不在這裡。</p>
+        <div class="hero-meta">
+          <span>讀者：<strong>DoughOps GitHub org 的成員</strong></span>
+          <span>前提：<strong>自己電腦已裝好 <code>cloudflared</code>，桌面版 VS Code 另裝 Coder 擴充套件</strong></span>
+          <span class="hero-meta-extra">實測環境：<strong>macOS · cloudflared 2026.12.0 · Coder v2.40.2</strong></span>
+        </div>
+        <nav class="agenda-strip" aria-label="章節導覽">
+          <a class="agenda-card" href="#overview">
+            <span class="agenda-num">01 · 一覽</span>
+            <span class="agenda-label">多了哪兩種用法</span>
+          </a>
+          <a class="agenda-card" href="#ssh-bastion">
+            <span class="agenda-num">02 · 終端機 SSH</span>
+            <span class="agenda-label"><code>ssh bastion</code> 一行登入</span>
+          </a>
+          <a class="agenda-card" href="#vscode-desktop">
+            <span class="agenda-num">03 · 桌面版 VS Code</span>
+            <span class="agenda-label">在自己的編輯器裡開 workspace</span>
+          </a>
+          <a class="agenda-card" href="#how-it-works">
+            <span class="agenda-num">04 · 背後怎麼運作</span>
+            <span class="agenda-label">憑證、token 與連線路徑</span>
+          </a>
+          <a class="agenda-card" href="#limits">
+            <span class="agenda-num">05 · 已知限制</span>
+            <span class="agenda-label">延遲、中繼與重新登入</span>
+          </a>
+        </nav>
+      </header>
+
+      <!-- ================= CHAPTER 01 ================= -->
+      <section class="talk-section" id="overview" data-chapter="01" data-slide-stop>
+        <div class="section-header">
+          <div class="section-meta">
+            <span class="chapter-pill">01</span>
+            <span class="phase-tag">一覽 · 裝好 cloudflared 之後多了什麼</span>
+          </div>
+          <h2>不開瀏覽器，也能進 bastion 和自己的 workspace <a class="anchor-link" href="#overview">#</a></h2>
+        </div>
+
+        <p>以前要碰 bastion，有兩條路：拿共用私鑰跑 <code>make ssh</code>，或是打開 <code>ssh.dough-ops.com</code> 的網頁終端機。Coder workspace 也只能用網頁版的 VS Code。網頁版夠用，但少了自己的快捷鍵、擴充套件和終端機設定，複製貼上和多視窗也不順手。</p>
+        <p><code>cloudflared</code> 是 Cloudflare 的命令列工具，在這裡負責一件事：替你向 Cloudflare Access 拿通行證。有了它，終端機和桌面版 VS Code 都能走跟瀏覽器一樣的 GitHub 登入，連進平台。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>用法</th><th>你做的事</th><th>連到哪裡</th><th>用什麼身分</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>終端機 SSH</strong></td><td>打 <code>ssh bastion</code></td><td>bastion 本機（<code>ssh.dough-ops.com</code>）</td><td>GitHub 登入換來的短效 SSH 憑證，登入為 <code>ubuntu</code></td></tr>
+              <tr><td><strong>桌面版 VS Code</strong></td><td>在 Coder 網頁按 <strong>VS Code Desktop</strong></td><td>自己的 Coder workspace 容器</td><td>Coder 帳號，外層由 Cloudflare Access 放行</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">跟 <code>make ssh</code> 差在哪？</div>
+          <p><code>make ssh</code> 要先用 vault 密碼解開共用私鑰，再從 Floating IP 連進去，適合維護平台的人。這一頁的兩種用法只看你是不是 DoughOps GitHub org 的成員，電腦上不留長期有效的私鑰，掉了筆電也不必換 key。</p>
+        </div>
+      </section>
+
+      <!-- ================= CHAPTER 02 ================= -->
+      <section class="talk-section" id="ssh-bastion" data-chapter="02" data-slide-stop>
+        <div class="section-header">
+          <div class="section-meta">
+            <span class="chapter-pill">02</span>
+            <span class="phase-tag">終端機 SSH · ssh.dough-ops.com</span>
+          </div>
+          <h2>在自己的終端機打 <code>ssh bastion</code> 就進得去 <a class="anchor-link" href="#ssh-bastion">#</a></h2>
+        </div>
+
+        <p>設定好之後，bastion 對你的終端機來說就是一台普通的 SSH 主機。下面是實際跑一次的結果，連進去是 <code>ubuntu</code>，<code>kubectl</code> 跟在 bastion 上操作完全一樣：</p>
+
+        <div class="code-walkthrough">
+          <div class="code-block" data-filename="自己電腦的終端機" data-lang="bash" data-highlight="1,5">
+            <pre><code>$ ssh bastion 'hostname; whoami; kubectl get nodes --no-headers | wc -l'
+bastion
+ubuntu
+8
+$ scp ./notes.md bastion:/tmp/</code></pre>
+          </div>
+        </div>
+
+        <p>第一次連線會自動跳出瀏覽器，走一次 GitHub 登入；瀏覽器已經登入過 Cloudflare Access 的話，這一步會直接放行。之後一個月內都不必再登入。每次連線，<code>cloudflared</code> 都會換一張新的短效憑證，實測有效期只有幾分鐘，憑證裡的帳號名稱是你 email 的前綴，bastion 的登入紀錄對得上是誰。</p>
+        <p><code>ssh</code> 能用，建立在它上面的工具也都能用：<code>scp</code>、<code>rsync</code>、<code>git</code> 走 SSH 的 remote，連 <code>ssh -L</code> 開本機埠轉發也一樣。</p>
+
+        <div class="callout takeaway">
+          <div class="callout-title">什麼時候用這條</div>
+          <p>想在 bastion 上跑 <code>kubectl</code>、看 log、搬檔案，又不想開網頁終端機的時候。要在 bastion 上長時間寫程式，下一節的 Coder workspace 更合適，家目錄是自己的，不會跟別人的 <code>ubuntu</code> 家目錄混在一起。</p>
+        </div>
+      </section>
+
+      <!-- ================= CHAPTER 03 ================= -->
+      <section class="talk-section" id="vscode-desktop" data-chapter="03" data-slide-stop>
+        <div class="section-header">
+          <div class="section-meta">
+            <span class="chapter-pill">03</span>
+            <span class="phase-tag">桌面版 VS Code · coder.dough-ops.com</span>
+          </div>
+          <h2>Coder workspace 直接在自己的 VS Code 裡打開 <a class="anchor-link" href="#vscode-desktop">#</a></h2>
+        </div>
+
+        <p>在 <code>coder.dough-ops.com</code> 的 workspace 頁面上，除了網頁版的 <strong>VS Code</strong>，旁邊還有一顆 <strong>VS Code Desktop</strong>。按下去，電腦上的 VS Code 會開一個新視窗，透過 Remote-SSH 連進 workspace 容器，打開 <code>/home/coder</code>。</p>
+        <p>連進去之後，編輯器是你自己的，檔案和終端機在 workspace 裡：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>在桌面版 VS Code 裡</th><th>實際發生在哪裡</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>主題、快捷鍵、設定</td><td>自己電腦上的 VS Code，跟平常一樣</td></tr>
+              <tr><td>檔案總管裡的 <code>/home/coder</code></td><td>bastion 的 <code>/userap/&lt;你的 Coder 帳號&gt;</code>，刪掉 workspace 也不會不見</td></tr>
+              <tr><td>內建終端機</td><td>workspace 容器，<code>kubectl</code> 與 <code>ssh &lt;節點名稱&gt;</code> 都設定好了</td></tr>
+              <tr><td>在 workspace 裡跑起來的服務埠</td><td>VS Code 的 Ports 面板可以轉到自己電腦的 <code>localhost</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-walkthrough">
+          <div class="code-block" data-filename="桌面版 VS Code 的終端機（在 workspace 裡）" data-lang="bash" data-highlight="1,3">
+            <pre><code>$ hostname; pwd
+personal
+/home/coder
+$ kubectl get nodes --no-headers | wc -l
+8</code></pre>
+          </div>
+        </div>
+
+        <p>實測按下按鈕後，大約一分半鐘就連上了。時間多半花在第一次：擴充套件要從我們的 Coder server 下載約 50 MB 的 <code>coder</code> 程式，並在 workspace 裡裝好 VS Code Server，之後再開就快得多。網頁版和桌面版看到的是同一個 workspace、同一個家目錄，兩邊可以交替用。</p>
+      </section>
+
+      <!-- ================= CHAPTER 04 ================= -->
+      <section class="talk-section" id="how-it-works" data-chapter="04" data-slide-stop>
+        <div class="section-header">
+          <div class="section-meta">
+            <span class="chapter-pill">04</span>
+            <span class="phase-tag">背後怎麼運作 · Cloudflare Access 與 cloudflared</span>
+          </div>
+          <h2>cloudflared 替不會開瀏覽器的程式拿通行證 <a class="anchor-link" href="#how-it-works">#</a></h2>
+        </div>
+
+        <p>平台上所有 <code>*.dough-ops.com</code> 都擋在 Cloudflare Access 後面。瀏覽器過得去，是因為登入 GitHub 之後拿到一個 cookie；<code>ssh</code> 和 VS Code 的擴充套件不會處理登入頁，以前就只能被擋在外面。<code>cloudflared</code> 補上的正是這一段：它開瀏覽器讓你登入一次，把換來的 token 存在電腦上，之後由它把 token 交給需要的程式。</p>
+
+        <div class="diagram-card" title="點擊放大連線路徑圖">
+          <svg viewBox="0 0 880 300" width="100%" role="img" aria-label="兩條連線路徑：上方是終端機 ssh 經 cloudflared 拿短效憑證，穿過 Cloudflare Access 與 bastion 的 Tunnel 進到 sshd；下方是桌面版 VS Code 的 Coder 擴充套件帶著 cf-access-token header，穿過 Cloudflare Access 到 Coder server，再經 Coder 的中繼連到 workspace 容器。">
+            <rect x="10" y="20" width="190" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="105" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">自己的電腦</text>
+            <rect x="26" y="66" width="158" height="74" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="92" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">終端機 ssh</text>
+            <text x="105" y="112" text-anchor="middle" font-size="11" fill="var(--ink-muted)">ProxyCommand</text>
+            <text x="105" y="128" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared access ssh</text>
+            <rect x="26" y="170" width="158" height="90" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="194" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">桌面版 VS Code</text>
+            <text x="105" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">Coder 擴充套件</text>
+            <text x="105" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">headerCommand 呼叫</text>
+            <text x="105" y="246" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared 取 token</text>
+
+            <rect x="290" y="20" width="200" height="260" rx="12" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="390" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">Cloudflare Access</text>
+            <text x="390" y="64" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">GitHub org 成員才放行</text>
+            <rect x="306" y="80" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">ssh.dough-ops.com</text>
+            <text x="390" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">簽發短效 SSH 憑證</text>
+            <rect x="306" y="186" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="208" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">coder.dough-ops.com</text>
+            <text x="390" y="226" text-anchor="middle" font-size="11" fill="var(--ink-muted)">檢查 cf-access-token</text>
+
+            <rect x="580" y="20" width="290" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="725" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">bastion（經 Cloudflare Tunnel）</text>
+            <rect x="596" y="80" width="258" height="52" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="725" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">sshd</text>
+            <text x="725" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">信任 Access 的 SSH CA，登入 ubuntu</text>
+            <rect x="596" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="655" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">Coder server</text>
+            <text x="655" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">API 與中繼</text>
+            <text x="655" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">（DERP）</text>
+            <rect x="736" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="795" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">workspace</text>
+            <text x="795" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">你的容器</text>
+            <text x="795" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">/home/coder</text>
+
+            <line x1="184" y1="103" x2="306" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="106" x2="596" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="184" y1="215" x2="306" y2="212" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="212" x2="596" y2="210" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="714" y1="210" x2="736" y2="210" stroke="var(--good)" stroke-width="2"/>
+          </svg>
+          <div class="diagram-caption">
+            <span>圖 1：兩條連線路徑。上面是終端機 SSH，下面是桌面版 VS Code；兩條都先通過 Cloudflare Access，再經 bastion 的 Tunnel 進到服務本身。</span>
+            <span class="diagram-zoom-hint">點擊放大</span>
+          </div>
+        </div>
+
+        <p>兩條路拿通行證的方式不一樣。</p>
+        <p><strong>SSH 用的是短效憑證。</strong><code>ssh.dough-ops.com</code> 在 Access 裡是 SSH 類型的 Application，Cloudflare 替它保管一把 SSH CA。<code>cloudflared</code> 每次連線前用你的登入狀態請 Cloudflare 簽一張幾分鐘就過期的憑證，bastion 的 sshd 只要認得這把 CA 就放行。憑證幾分鐘就過期，就算外流也很快作廢。</p>
+        <p><strong>VS Code 用的是 HTTP header。</strong>Coder 擴充套件有一個 <code>coder.headerCommand</code> 設定，每次對 <code>coder.dough-ops.com</code> 發請求前，先跑一個指令拿額外的 header。這裡的指令就是請 <code>cloudflared</code> 印出 Access token，擴充套件把它放進 <code>cf-access-token</code> header 送出，Access 看到有效的 token 就放行，跟瀏覽器帶 cookie 是同一回事。之後擴充套件下載的 <code>coder</code> 程式、Remote-SSH 的連線，也都帶著同一個 header。</p>
+
+        <details class="deep-dive">
+          <summary>
+            <span class="summary-left"><span class="summary-chevron">▶</span>token 的有效期限與登入範圍</span>
+            <span class="badge">參考</span>
+          </summary>
+          <div class="deep-dive-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>項目</th><th>有效多久</th><th>到期之後</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>SSH 的 Access 登入（<code>ssh.dough-ops.com</code>）</td><td>730 小時，約一個月</td><td>下次 <code>ssh</code> 時再開瀏覽器登入</td></tr>
+                  <tr><td>每次連線的短效 SSH 憑證</td><td>實測約 4 分鐘</td><td><code>cloudflared</code> 每次連線自動重簽，感覺不到</td></tr>
+                  <tr><td>Coder 的 Access token（<code>*.dough-ops.com</code>）</td><td>24 小時</td><td><code>cloudflared</code> 再開瀏覽器登入一次</td></tr>
+                  <tr><td>Coder 本身的登入</td><td>由 Keycloak 的 refresh token 延續</td><td>跟網頁版一樣，不會幾分鐘就被登出</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>設定都在 <code>cloudflare/access.tf</code>：SSH 是 <code>bastion_ssh</code> Application，Coder 落在萬用字元的 <code>wildcard</code> Application 裡。Coder 改用 Keycloak 登入的原因見 <a href="role-coder.html">Role: coder</a>。</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- ================= CHAPTER 05 ================= -->
+      <section class="talk-section" id="limits" data-chapter="05" data-slide-stop>
+        <div class="section-header">
+          <div class="section-meta">
+            <span class="chapter-pill">05</span>
+            <span class="phase-tag">已知限制 · 實測時碰到的狀況</span>
+          </div>
+          <h2>延遲太高時，VS Code 會連不上 <a class="anchor-link" href="#limits">#</a></h2>
+        </div>
+
+        <div class="callout pitfall">
+          <div class="callout-title">到 Cloudflare 的連線超過 250 ms，Coder 擴充套件就登入失敗</div>
+          <p>VS Code 擴充套件跑在 Node.js 上，Node 遇到一個網址有好幾個 IP 時，每個 IP 只等 250 ms 就換下一個，全部等不到就放棄。這時 VS Code 會跳出「Failed to log in to Coder server」，訊息裡是一串 <code>connect ETIMEDOUT</code>。</p>
+          <p>我們實測時，筆電開著 Tailscale 的 exit node，流量先繞回台灣再出去，Cloudflare 又把它接到洛杉磯的機房，建立連線要 300 ms 左右，就碰上了這個問題。同一台電腦上的 <code>ssh bastion</code> 與 <code>coder</code> CLI 不受影響，它們不是 Node 寫的。關掉 exit node 之後，連線時間降到 11 ms，再按一次 <strong>VS Code Desktop</strong> 就連上了。</p>
+        </div>
+
+        <p><strong>workspace 的連線走 Coder 的中繼。</strong>Coder 會先試著讓你的電腦和 workspace 直接連線，在我們的網路環境裡打不通，會改走 Coder server 內建的中繼（DERP）。功能完全一樣，只是每個按鍵都多繞一段，打字的延遲比網頁版略高。</p>
+        <p><strong>Coder 的 Access token 每 24 小時到期。</strong>到期後下一次連線，<code>cloudflared</code> 會再開一次瀏覽器讓你登入；瀏覽器還記得 GitHub 登入的話，一閃就過去了。</p>
+
+        <details class="deep-dive">
+          <summary>
+            <span class="summary-left"><span class="summary-chevron">▶</span>相關文件</span>
+            <span class="badge">連結</span>
+          </summary>
+          <div class="deep-dive-body">
+            <p><a href="local-access-slides.html">簡報版</a> · <a href="role-coder.html">Role: coder</a> · <a href="role-cloudflare-tunnel.html">Role: cloudflare-tunnel</a> · <a href="user-guide.html">使用者指南</a></p>
+          </div>
+        </details>
+      </section>
+
+      <footer class="doc-footer">
+        <span>DoughOps Internal Platform · <code>DoughOps/terraform-k8s</code></span>
+        <span><a href="index.html">← 回到總覽</a> · <a href="local-access-slides.html">簡報版 →</a></span>
+      </footer>
+    </main>
+
+    <aside class="toc-aside" aria-label="本頁目錄">
+      <div class="toc-title">
+        <span>本頁目錄</span>
+      </div>
+      <ul class="toc-list" id="toc-list">
+        <li><a class="toc-link" href="#overview"><span class="toc-num">01</span>多了哪兩種用法</a></li>
+        <li><a class="toc-link" href="#ssh-bastion"><span class="toc-num">02</span>終端機 SSH</a></li>
+        <li><a class="toc-link" href="#vscode-desktop"><span class="toc-num">03</span>桌面版 VS Code</a></li>
+        <li><a class="toc-link" href="#how-it-works"><span class="toc-num">04</span>背後怎麼運作</a></li>
+        <li><a class="toc-link" href="#limits"><span class="toc-num">05</span>已知限制</a></li>
+      </ul>
+      <div class="toc-shortcuts">
+        <div><kbd>/</kbd> 快搜</div>
+        <div><kbd>P</kbd> 投影放大模式</div>
+        <div><kbd>J</kbd>/<kbd>K</kbd> 下/上章節</div>
+        <div><kbd>E</kbd> 展開 / 收合細節</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Instant In-Page Search Modal -->
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="全文快速搜尋">
+    <div class="search-panel">
+      <div class="search-input-wrap">
+        <input type="search" id="search-input" class="search-input" placeholder="輸入關鍵字、指令、服務名稱、網址或 FAQ（支援 ↑↓ Enter 跳轉）..." autocomplete="off" />
+        <button type="button" class="ctrl-btn" id="search-close">關閉 <kbd>Esc</kbd></button>
+      </div>
+      <div class="search-results" id="search-results"></div>
+      <div class="search-footer">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> 選擇</span>
+        <span><kbd>Enter</kbd> 跳轉並自動展開</span>
+        <span><kbd>Esc</kbd> 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagram Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="圖表放大檢視">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button type="button" class="ctrl-btn" id="lightbox-close">關閉 <kbd>Esc</kbd></button>
+      </div>
+      <div id="lightbox-content"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function parseHighlightSpec(spec) {
+        const set = new Set();
+        if (!spec) return set;
+        spec.split(",").forEach(part => {
+          const t = part.trim();
+          if (!t) return;
+          if (t.includes("-")) {
+            const [a, b] = t.split("-").map(Number);
+            if (!isNaN(a) && !isNaN(b)) {
+              for (let i = Math.min(a, b); i <= Math.max(a, b); i++) set.add(i);
+            }
+          } else {
+            const n = Number(t);
+            if (!isNaN(n)) set.add(n);
+          }
+        });
+        return set;
+      }
+
+      function cleanTextOf(el) {
+        if (!el) return "";
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll(".line-num, .copy-btn, .diagram-zoom-hint, .anchor-link").forEach(n => n.remove());
+        clone.querySelectorAll(".line-text, td, th").forEach(n => n.insertAdjacentText("afterend", " "));
+        return clone.textContent.replace(/\s+/g, " ").trim();
+      }
+
+      // 1. Enhance code blocks
+      document.querySelectorAll(".code-block").forEach(block => {
+        const codeEl = block.querySelector("pre code");
+        if (!codeEl) return;
+        const rawText = codeEl.textContent.replace(/^\n/, "").replace(/\n$/, "");
+        const lines = rawText.split("\n");
+        const hlSpec = block.getAttribute("data-highlight") || "";
+        const hlSet = parseHighlightSpec(hlSpec);
+        const filename = block.getAttribute("data-filename") || "";
+        const lang = block.getAttribute("data-lang") || "";
+
+        const header = document.createElement("div");
+        header.className = "code-header";
+        header.innerHTML = `
+          <div class="code-header-left">
+            ${filename ? `<span class="code-filename"></span>` : ""}
+            ${lang ? `<span class="code-lang"></span>` : ""}
+            ${hlSpec ? `<span class="code-hl-note">重點行 L${hlSpec}</span>` : ""}
+          </div>
+          <button type="button" class="copy-btn">複製</button>
+        `;
+        if (filename) header.querySelector(".code-filename").textContent = filename;
+        if (lang) header.querySelector(".code-lang").textContent = lang;
+        block.insertBefore(header, block.firstChild);
+
+        const copyBtn = header.querySelector(".copy-btn");
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(rawText).then(() => {
+            copyBtn.textContent = "已複製";
+            copyBtn.classList.add("copied");
+            setTimeout(() => { copyBtn.textContent = "複製"; copyBtn.classList.remove("copied"); }, 1500);
+          });
+        });
+
+        const frag = document.createDocumentFragment();
+        lines.forEach((line, idx) => {
+          const lineNo = idx + 1;
+          const row = document.createElement("span");
+          row.className = "code-line" + (hlSet.has(lineNo) ? " hl" : "");
+          row.dataset.line = String(lineNo);
+          const num = document.createElement("span");
+          num.className = "line-num";
+          num.setAttribute("aria-hidden", "true");
+          num.textContent = String(lineNo);
+          const text = document.createElement("span");
+          text.className = "line-text";
+          text.textContent = line === "" ? " " : line;
+          row.appendChild(num);
+          row.appendChild(text);
+          frag.appendChild(row);
+        });
+        codeEl.textContent = "";
+        codeEl.appendChild(frag);
+      });
+
+      // 2. Interactive Code Walkthrough Click-to-Focus
+      document.querySelectorAll(".code-walkthrough").forEach(wt => {
+        const notes = Array.from(wt.querySelectorAll(".code-note[data-focus-lines]"));
+        const codeLines = Array.from(wt.querySelectorAll(".code-line"));
+        notes.forEach(note => {
+          note.addEventListener("click", () => {
+            const wasActive = note.classList.contains("active");
+            notes.forEach(n => n.classList.remove("active"));
+            codeLines.forEach(l => l.classList.remove("pulse"));
+            if (wasActive) return;
+            note.classList.add("active");
+            const focusSet = parseHighlightSpec(note.getAttribute("data-focus-lines"));
+            let firstHit = null;
+            codeLines.forEach(l => {
+              if (focusSet.has(Number(l.dataset.line))) {
+                l.classList.add("pulse");
+                if (!firstHit) firstHit = l;
+              }
+            });
+            firstHit?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+        });
+      });
+
+      // 2b. Interactive Tabs
+      function activateTab(groupEl, tabId) {
+        groupEl.querySelectorAll(".tab-btn").forEach(b => {
+          const match = b.getAttribute("data-tab") === tabId;
+          b.classList.toggle("active", match);
+          b.setAttribute("aria-selected", match ? "true" : "false");
+        });
+        groupEl.querySelectorAll(".tab-panel").forEach(p => {
+          p.classList.toggle("active", p.getAttribute("data-tab-panel") === tabId);
+        });
+      }
+      document.querySelectorAll(".tab-group").forEach(group => {
+        group.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.addEventListener("click", () => activateTab(group, btn.getAttribute("data-tab")));
+        });
+      });
+
+      // 2c. Interactive Service Catalog Filter
+      function applyFilter(groupName, filterVal) {
+        const bar = document.querySelector(`.filter-bar[data-filter-group="${groupName}"]`);
+        const table = document.querySelector(`table[data-filter-table="${groupName}"]`);
+        if (!bar || !table) return;
+        bar.querySelectorAll(".filter-pill").forEach(pill => {
+          pill.classList.toggle("active", pill.getAttribute("data-filter") === filterVal);
+        });
+        const rows = Array.from(table.querySelectorAll("tbody tr"));
+        let visible = 0;
+        rows.forEach(tr => {
+          const show = filterVal === "all" || tr.getAttribute("data-cat") === filterVal;
+          tr.classList.toggle("filter-hidden", !show);
+          if (show) visible++;
+        });
+        const counter = bar.querySelector(`[data-filter-count="${groupName}"]`);
+        if (counter) counter.textContent = `顯示 ${visible} / ${rows.length} 項`;
+      }
+      document.querySelectorAll(".filter-bar[data-filter-group]").forEach(bar => {
+        const groupName = bar.getAttribute("data-filter-group");
+        bar.querySelectorAll(".filter-pill").forEach(pill => {
+          pill.addEventListener("click", () => applyFilter(groupName, pill.getAttribute("data-filter")));
+        });
+      });
+
+      // 3. Scroll-Spy + Anti-Loop J/K Chapter Stepping
+      const sections = Array.from(document.querySelectorAll("section.talk-section[id]"));
+      const rawStops = Array.from(document.querySelectorAll("[data-slide-stop][id]"));
+      const slideStops = [];
+      rawStops.forEach(el => {
+        const prev = slideStops[slideStops.length - 1];
+        if (prev && Math.abs(el.offsetTop - prev.offsetTop) < 180) return;
+        slideStops.push(el);
+      });
+      const tocLinks = Array.from(document.querySelectorAll("#toc-list .toc-link"));
+      const activePill = document.getElementById("active-section-pill");
+      const progressFill = document.getElementById("progress-fill");
+
+      let currentStopIdx = 0;
+      let activeSectionIdx = 0;
+      let navLockUntil = 0;
+
+      function applyActiveHighlight(secIdx, stopIdx) {
+        activeSectionIdx = secIdx;
+        currentStopIdx = stopIdx;
+        const activeStopId = slideStops[stopIdx]?.id || sections[secIdx]?.id;
+        let targetHref = "#" + activeStopId;
+        if (!tocLinks.some(l => l.getAttribute("href") === targetHref)) {
+          for (let i = stopIdx - 1; i >= 0; i--) {
+            const candidate = "#" + slideStops[i].id;
+            if (tocLinks.some(l => l.getAttribute("href") === candidate)) {
+              targetHref = candidate;
+              break;
+            }
+          }
+        }
+        let matched = false;
+        tocLinks.forEach(link => {
+          const isMatch = link.getAttribute("href") === targetHref;
+          link.classList.toggle("active", isMatch);
+          if (isMatch) matched = true;
+        });
+        if (!matched && sections[secIdx]) {
+          tocLinks.forEach(link => {
+            link.classList.toggle("active", link.getAttribute("href") === "#" + sections[secIdx].id);
+          });
+        }
+        const chTag = sections[secIdx]?.getAttribute("data-chapter") || String(secIdx + 1).padStart(2, "0");
+        if (activePill) {
+          activePill.textContent = `${chTag} · ${secIdx + 1}/${sections.length}`;
+        }
+      }
+
+      function updateScrollState() {
+        const scrollTop = window.scrollY;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        progressFill.style.width = Math.min(100, (scrollTop / maxScroll) * 100).toFixed(1) + "%";
+        if (Date.now() < navLockUntil) return;
+
+        const atBottom = window.innerHeight + scrollTop >= document.documentElement.scrollHeight - 24;
+        if (atBottom && slideStops.length) {
+          applyActiveHighlight(sections.length - 1, slideStops.length - 1);
+          return;
+        }
+
+        const triggerY = Math.max(140, window.innerHeight * 0.30);
+        let secIdx = 0;
+        for (let i = 0; i < sections.length; i++) {
+          if (sections[i].getBoundingClientRect().top <= triggerY) secIdx = i;
+        }
+        let stopIdx = 0;
+        for (let i = 0; i < slideStops.length; i++) {
+          if (slideStops[i].getBoundingClientRect().top <= triggerY) stopIdx = i;
+        }
+        applyActiveHighlight(secIdx, stopIdx);
+      }
+      window.addEventListener("scroll", updateScrollState, { passive: true });
+      updateScrollState();
+
+      function jumpToStop(idx) {
+        if (!slideStops.length) return;
+        const targetIdx = Math.max(0, Math.min(slideStops.length - 1, idx));
+        const target = slideStops[targetIdx];
+        const parentSec = target.closest("section.talk-section[id]");
+        const secIdx = Math.max(0, sections.indexOf(parentSec));
+        navLockUntil = Date.now() + 550;
+        applyActiveHighlight(secIdx, targetIdx);
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      // 4. Projection / Large-Text Mode Toggle
+      const btnPresent = document.getElementById("btn-present");
+      function togglePresent() {
+        const on = document.body.classList.toggle("present-mode");
+        document.documentElement.classList.toggle("present-mode", on);
+        btnPresent.classList.toggle("active", on);
+      }
+      btnPresent?.addEventListener("click", togglePresent);
+
+      // 5. Expand / Collapse All + Print Auto-Expand
+      const btnExpand = document.getElementById("btn-expand");
+      let allExpanded = false;
+      function setAllDetails(open) {
+        allExpanded = open;
+        document.querySelectorAll("details.deep-dive").forEach(d => { d.open = open; });
+        btnExpand.classList.toggle("active", open);
+        btnExpand.innerHTML = (open ? "收合細節" : "展開細節") + " <kbd>E</kbd>";
+      }
+      btnExpand?.addEventListener("click", () => setAllDetails(!allExpanded));
+
+      let prePrintStates = [];
+      window.addEventListener("beforeprint", () => {
+        const allD = Array.from(document.querySelectorAll("details.deep-dive"));
+        prePrintStates = allD.map(d => d.open);
+        allD.forEach(d => { d.open = true; });
+      });
+      window.addEventListener("afterprint", () => {
+        const allD = Array.from(document.querySelectorAll("details.deep-dive"));
+        allD.forEach((d, idx) => { if (prePrintStates[idx] !== undefined) d.open = prePrintStates[idx]; });
+      });
+
+      // 6. Dark / Light Theme Toggle
+      const btnTheme = document.getElementById("btn-theme");
+      btnTheme?.addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+        btnTheme.textContent = isDark ? "深色" : "淺色";
+      });
+
+      // 7. Complete Instant Search (FAQs, <details>, tabs, filterable service rows, chapters, H3s, pitfalls)
+      const searchModal = document.getElementById("search-modal");
+      const searchInput = document.getElementById("search-input");
+      const searchResults = document.getElementById("search-results");
+      const btnSearch = document.getElementById("btn-search");
+      const btnSearchClose = document.getElementById("search-close");
+
+      const searchIndex = [];
+      document.querySelectorAll("details.deep-dive").forEach(det => {
+        const left = det.querySelector(".summary-left");
+        const sum = (left ? left.textContent : det.querySelector("summary")?.textContent || "參考區塊")
+          .replace(/^[▶▼]\s*/, "").trim();
+        searchIndex.push({
+          el: det,
+          details: det,
+          title: sum,
+          kind: det.classList.contains("qa-item") ? "FAQ" : "展開細節",
+          priority: det.classList.contains("qa-item") ? 1 : 2,
+          text: cleanTextOf(det.querySelector(".deep-dive-body")),
+        });
+      });
+
+      document.querySelectorAll(".tab-group").forEach(group => {
+        group.querySelectorAll(".tab-panel").forEach(panel => {
+          const tabId = panel.getAttribute("data-tab-panel");
+          const btn = group.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+          searchIndex.push({
+            el: group,
+            tabGroup: group,
+            tabId: tabId,
+            title: btn ? btn.textContent.trim() : tabId,
+            kind: "切換頁籤",
+            priority: 2,
+            text: cleanTextOf(panel),
+          });
+        });
+      });
+
+      document.querySelectorAll(".svc-item").forEach(item => {
+        const titleEl = item.querySelector(".svc-item-name");
+        searchIndex.push({
+          el: item,
+          title: titleEl ? cleanTextOf(titleEl) : "平台服務",
+          kind: "服務說明",
+          priority: 2,
+          text: cleanTextOf(item),
+        });
+      });
+
+      document.querySelectorAll("table[data-filter-table]").forEach(table => {
+        const fg = table.getAttribute("data-filter-table");
+        table.querySelectorAll("tbody tr").forEach(tr => {
+          const firstCell = tr.querySelector("td");
+          searchIndex.push({
+            el: tr,
+            filterGroup: fg,
+            title: firstCell ? cleanTextOf(firstCell) : "服務項目",
+            kind: "上線服務",
+            priority: 2,
+            text: cleanTextOf(tr),
+          });
+        });
+      });
+
+      document.querySelectorAll("section.talk-section[id]").forEach(sec => {
+        const h2 = sec.querySelector("h2");
+        if (!h2) return;
+        const introParts = [];
+        for (const child of Array.from(sec.children)) {
+          if (child.tagName === "H3" || child.tagName === "DETAILS" || child.classList.contains("pitfall-item")) break;
+          if (!child.classList.contains("section-header")) introParts.push(cleanTextOf(child));
+        }
+        searchIndex.push({
+          el: sec,
+          title: cleanTextOf(h2),
+          kind: "第 " + (sec.getAttribute("data-chapter") || "") + " 章",
+          priority: 3,
+          text: introParts.join(" ").trim(),
+        });
+      });
+
+      document.querySelectorAll("main h3").forEach(h3 => {
+        if (h3.closest(".pitfall-item") || h3.closest("details")) return;
+        const parts = [];
+        let cur = h3.nextElementSibling;
+        let filterGroup = null;
+        while (cur && cur.tagName !== "H3" && cur.tagName !== "DETAILS") {
+          if (cur.classList.contains("filter-bar")) filterGroup = cur.getAttribute("data-filter-group");
+          parts.push(cleanTextOf(cur));
+          cur = cur.nextElementSibling;
+        }
+        searchIndex.push({
+          el: h3,
+          filterGroup: filterGroup,
+          title: cleanTextOf(h3),
+          kind: "小節",
+          priority: 3,
+          text: parts.join(" ").trim(),
+        });
+      });
+
+      document.querySelectorAll(".pitfall-item[id]").forEach(card => {
+        const h3 = card.querySelector("h3");
+        searchIndex.push({
+          el: card,
+          title: cleanTextOf(h3 || card),
+          kind: "踩坑紀錄",
+          priority: 2,
+          text: cleanTextOf(card),
+        });
+      });
+
+      let currentHits = [];
+      let selectedHitIdx = 0;
+
+      function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function highlightTerms(text, terms) {
+        const out = escapeHtml(text);
+        const escaped = terms.filter(Boolean).sort((a, b) => b.length - a.length)
+          .map(t => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        if (!escaped.length) return out;
+        return out.replace(new RegExp(`(${escaped.join("|")})`, "ig"), `<mark class="search-hl">$1</mark>`);
+      }
+
+      function updateSearchSelection() {
+        const btns = Array.from(searchResults.querySelectorAll(".search-item"));
+        btns.forEach((b, i) => {
+          const isSel = i === selectedHitIdx;
+          b.classList.toggle("selected", isSel);
+          if (isSel) b.scrollIntoView({ block: "nearest" });
+        });
+      }
+
+      function activateSearchHit(idx) {
+        const item = currentHits[idx];
+        if (!item) return;
+        closeSearch();
+        const parentDet = item.details || item.el.closest("details.deep-dive");
+        if (parentDet) parentDet.open = true;
+        if (item.tabGroup && item.tabId) activateTab(item.tabGroup, item.tabId);
+        if (item.filterGroup) applyFilter(item.filterGroup, "all");
+        item.el.scrollIntoView({ behavior: "smooth", block: "center" });
+        item.el.classList.add("search-flash");
+        setTimeout(() => item.el.classList.remove("search-flash"), 1800);
+      }
+
+      function renderSearch(q) {
+        const query = (q || "").trim().toLowerCase();
+        selectedHitIdx = 0;
+        if (!query) {
+          const qaItems = searchIndex.filter(i => i.kind === "FAQ");
+          const deepItems = searchIndex.filter(i => i.kind === "展開細節");
+          currentHits = [...qaItems, ...deepItems].slice(0, 10);
+          searchResults.innerHTML = currentHits.map((item, i) => `
+            <button type="button" class="search-item${i === 0 ? " selected" : ""}" data-hit="${i}">
+              <div class="search-item-head">
+                <span class="search-item-title">${escapeHtml(item.title)}</span>
+                <span class="search-item-kind">${escapeHtml(item.kind)}</span>
+              </div>
+              <div class="search-item-snippet">${escapeHtml(item.text.slice(0, 125))}</div>
+            </button>
+          `).join("");
+          return;
+        }
+        const terms = query.split(/\s+/).filter(Boolean);
+        currentHits = searchIndex
+          .filter(item => {
+            const hay = (item.title + " " + item.text).toLowerCase();
+            return terms.every(t => hay.includes(t));
+          })
+          .sort((a, b) => a.priority - b.priority)
+          .slice(0, 14);
+
+        if (!currentHits.length) {
+          searchResults.innerHTML = `<div class="search-empty">找不到符合「${escapeHtml(q)}」的內容，請嘗試其他指令、服務名稱或網址。</div>`;
+          return;
+        }
+        searchResults.innerHTML = currentHits.map((item, i) => {
+          const pos = item.text.toLowerCase().indexOf(terms[0]);
+          const start = Math.max(0, pos - 38);
+          const snippetRaw = (start > 0 ? "…" : "") + item.text.slice(start, start + 145);
+          return `
+            <button type="button" class="search-item${i === 0 ? " selected" : ""}" data-hit="${i}">
+              <div class="search-item-head">
+                <span class="search-item-title">${highlightTerms(item.title, terms)}</span>
+                <span class="search-item-kind">${escapeHtml(item.kind)}</span>
+              </div>
+              <div class="search-item-snippet">${highlightTerms(snippetRaw, terms)}</div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function openSearch() {
+        searchModal.classList.add("open");
+        searchInput.value = "";
+        renderSearch("");
+        setTimeout(() => searchInput.focus(), 20);
+      }
+      function closeSearch() { searchModal.classList.remove("open"); }
+
+      btnSearch?.addEventListener("click", openSearch);
+      btnSearchClose?.addEventListener("click", closeSearch);
+      searchModal?.addEventListener("click", e => { if (e.target === searchModal) closeSearch(); });
+      searchInput?.addEventListener("input", e => renderSearch(e.target.value));
+      searchInput?.addEventListener("keydown", e => {
+        if (!currentHits.length) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          selectedHitIdx = (selectedHitIdx + 1) % currentHits.length;
+          updateSearchSelection();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          selectedHitIdx = (selectedHitIdx - 1 + currentHits.length) % currentHits.length;
+          updateSearchSelection();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          activateSearchHit(selectedHitIdx);
+        }
+      });
+      searchResults?.addEventListener("click", e => {
+        const btn = e.target.closest(".search-item");
+        if (btn) activateSearchHit(Number(btn.dataset.hit));
+      });
+
+      // 8. Diagram Lightbox
+      const lightbox = document.getElementById("lightbox");
+      const lightboxContent = document.getElementById("lightbox-content");
+      const lightboxCaption = document.getElementById("lightbox-caption");
+      const lightboxClose = document.getElementById("lightbox-close");
+      function closeLightbox() { lightbox?.classList.remove("open"); }
+      document.querySelectorAll(".diagram-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const svg = card.querySelector("svg");
+          if (!svg) return;
+          lightboxContent.innerHTML = "";
+          lightboxContent.appendChild(svg.cloneNode(true));
+          const cap = card.querySelector(".diagram-caption span:first-child");
+          lightboxCaption.textContent = cap ? cap.textContent : "圖表檢視";
+          lightbox.classList.add("open");
+        });
+      });
+      lightbox?.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
+      lightboxClose?.addEventListener("click", closeLightbox);
+
+      // 9. Global Keyboard Shortcuts (/, Ctrl+K, P, J, K, E, Esc)
+      document.addEventListener("keydown", e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
+        if (e.key === "Escape") { closeLightbox(); closeSearch(); return; }
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "/") { e.preventDefault(); openSearch(); return; }
+        if (e.key === "p" || e.key === "P") { togglePresent(); return; }
+        if (e.key === "e" || e.key === "E") { setAllDetails(!allExpanded); return; }
+        if (e.key === "j" || e.key === "J") { jumpToStop(currentStopIdx + 1); }
+        else if (e.key === "k" || e.key === "K") { jumpToStop(currentStopIdx - 1); }
+      });
+    })();
+  </script>
+</body>
+</html>
+

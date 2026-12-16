@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>從自己的電腦直連 DoughOps（簡報）</title>
+  <meta name="description" content="裝好 cloudflared 之後，用終端機 ssh 到 bastion、用桌面版 VS Code 打開 Coder workspace 的功能展示簡報。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M8 10h16v3H8zm0 6h12v3H8zm0 6h9v3H8z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --ink: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-solid: #1D4ED8;
+      --accent-on-solid: #FFFFFF;
+      --accent-on-solid-muted: #DBEAFE;
+      --accent-soft: #EFF6FF;
+      --accent-border: #BFDBFE;
+
+      --good: #047857;
+      --good-soft: #ECFDF5;
+      --good-border: #A7F3D0;
+
+      --warn: #B45309;
+      --warn-soft: #FFFBEB;
+      --warn-border: #F59E0B;
+
+      --danger: #BE123C;
+      --danger-soft: #FFF1F2;
+      --danger-border: #FECDD3;
+
+      --code-bg: #0F172A;
+      --code-header: #1E293B;
+      --code-ink: #F1F5F9;
+      --code-muted: #94A3B8;
+
+      --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --chrome-h: 52px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B101B;
+      --surface: #111827;
+      --surface-subtle: #1E293B;
+      --ink: #F1F5F9;
+      --ink-secondary: #CBD5E1;
+      --ink-muted: #94A3B8;
+      --border: #1F2937;
+      --border-strong: #334155;
+
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-solid: #1E40AF;
+      --accent-on-solid: #F8FAFC;
+      --accent-on-solid-muted: #BFDBFE;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+
+      --good: #34D399;
+      --good-soft: rgba(16, 185, 129, 0.12);
+      --good-border: rgba(52, 211, 153, 0.34);
+
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.42);
+
+      --danger: #FB7185;
+      --danger-soft: rgba(244, 63, 94, 0.13);
+      --danger-border: rgba(251, 113, 133, 0.34);
+
+      --code-bg: #090D16;
+      --code-header: #131B2B;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Top Chrome */
+    .deck-chrome {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--chrome-h);
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      gap: 0.75rem;
+    }
+    .chrome-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--accent-solid); flex-shrink: 0; }
+    .chrome-title { font-size: 0.86rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .chrome-sep { color: var(--border-strong); }
+    .chrome-section {
+      font-size: 0.76rem;
+      font-weight: 640;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 0.14rem 0.62rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chrome-right { display: flex; align-items: center; gap: 0.38rem; flex-shrink: 0; }
+    .chrome-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .chrome-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .chrome-btn.active { background: var(--accent-solid); color: var(--accent-on-solid); border-color: var(--accent-solid); }
+    .chrome-btn kbd {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      padding: 0.04rem 0.24rem;
+      border-radius: 4px;
+      background: rgba(128, 128, 128, 0.14);
+      opacity: 0.85;
+    }
+    .chrome-btn.active kbd { background: rgba(255, 255, 255, 0.22); }
+    .progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+
+    /* Stage */
+    .deck-stage {
+      position: fixed;
+      top: var(--chrome-h);
+      left: 0;
+      right: 0;
+      bottom: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.15rem 2.2rem;
+      transition: bottom 0.2s ease;
+    }
+    body.notes-open .deck-stage { bottom: 192px; }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1220px;
+      height: 100%;
+      max-height: 700px;
+      flex-direction: column;
+      justify-content: center;
+      animation: slideIn 0.2s ease-out;
+    }
+    .slide.active { display: flex; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Slide Header */
+    .slide-head { margin-bottom: 1.1rem; flex-shrink: 0; }
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+    .slide-kicker .pill {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.08rem 0.48rem;
+      border-radius: 5px;
+    }
+    .slide h1 {
+      margin: 0;
+      font-size: clamp(2rem, 3.4vw, 2.95rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .slide h2 {
+      margin: 0;
+      font-size: clamp(1.48rem, 2.35vw, 2.02rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 780;
+      color: var(--ink);
+    }
+    .slide-sub {
+      margin: 0.42rem 0 0;
+      font-size: clamp(0.95rem, 1.28vw, 1.1rem);
+      color: var(--ink-secondary);
+      line-height: 1.52;
+      max-width: 78ch;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.95rem;
+    }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 0.05em 0.32em;
+      border-radius: 5px;
+      color: var(--accent);
+    }
+    pre code {
+      font-family: inherit;
+      font-size: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+
+    /* Layout Helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.05rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.78rem; }
+    .grid-split { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 1.15rem; align-items: stretch; }
+    .grid-split-rev { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr); gap: 1.15rem; align-items: stretch; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.08rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.46rem;
+    }
+    .card.subtle { background: var(--surface-subtle); }
+    .card.accent { background: var(--accent-soft); border-color: var(--accent-border); }
+    .card.solid { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--accent-on-solid); }
+    .card.good { background: var(--good-soft); border-color: var(--good-border); }
+    .card.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+    .card.danger { background: var(--danger-soft); border-color: var(--danger-border); }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .card.good .card-eyebrow { color: var(--good); }
+    .card.warn .card-eyebrow { color: var(--warn); }
+    .card.danger .card-eyebrow { color: var(--danger); }
+    .card.solid .card-eyebrow { color: var(--accent-on-solid-muted); }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 760;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+    .card.solid .card-title { color: var(--accent-on-solid); }
+
+    .card p {
+      margin: 0;
+      font-size: 0.93rem;
+      line-height: 1.56;
+      color: var(--ink-secondary);
+    }
+    .card.solid p { color: var(--accent-on-solid-muted); }
+
+    .clean-list {
+      margin: 0.1rem 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .clean-list li {
+      position: relative;
+      padding-left: 1.1rem;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.52em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .card.good .clean-list li::before { background: var(--good); }
+    .card.warn .clean-list li::before { background: var(--warn); }
+    .card.danger .clean-list li::before { background: var(--danger); }
+
+    /* Takeaway Strip */
+    .takeaway-bar {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.72rem 1.05rem;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .takeaway-bar.good { background: var(--good-soft); border-color: var(--good-border); border-left-color: var(--good); }
+    .takeaway-bar.warn { background: var(--warn-soft); border-color: var(--warn-border); border-left-color: var(--warn); }
+    .takeaway-bar strong { color: var(--accent); }
+    .takeaway-bar.good strong { color: var(--good); }
+    .takeaway-bar.warn strong { color: var(--warn); }
+
+    /* Diagram Frame */
+    .diagram-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .diagram-frame svg { display: block; width: 100%; height: auto; max-height: 390px; }
+
+    /* Code Box */
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid #2A323D;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .code-box-head {
+      background: var(--code-header);
+      padding: 0.44rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--code-muted);
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #2A323D;
+    }
+    .code-box pre {
+      margin: 0;
+      padding: 0.9rem 1.05rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.58;
+      overflow-x: auto;
+      color: var(--code-ink);
+    }
+    .code-hl { color: #7DD3FC; font-weight: 650; }
+    .code-cm { color: #94A3B8; }
+
+    /* Tables */
+    .slide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .slide-table th, .slide-table td {
+      text-align: left;
+      padding: 0.66rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.48;
+    }
+    .slide-table th {
+      background: var(--surface-subtle);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .slide-table tr:last-child td { border-bottom: none; }
+
+    /* Agenda & Step Nodes */
+    .agenda-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+    .agenda-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.85rem 0.92rem;
+    }
+    .agenda-part { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 750; color: var(--accent); margin-bottom: 0.25rem; }
+    .agenda-name { font-size: 0.95rem; font-weight: 740; color: var(--ink); line-height: 1.35; margin-bottom: 0.25rem; }
+    .agenda-time { font-size: 0.78rem; color: var(--ink-muted); }
+
+    .step-node {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 1rem 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .step-num { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800; color: var(--accent); }
+    .step-title { font-size: 1.02rem; font-weight: 750; color: var(--ink); line-height: 1.3; }
+    .step-desc { font-size: 0.88rem; line-height: 1.5; color: var(--ink-secondary); }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.2rem; }
+    .tag {
+      font-size: 0.77rem;
+      font-weight: 620;
+      padding: 0.16rem 0.54rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+    .tag.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .tag.good { background: var(--good-soft); border-color: var(--good-border); color: var(--good); }
+    .tag.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+
+    /* Cover & Closing */
+    .cover-wrap { display: flex; flex-direction: column; justify-content: center; gap: 1.45rem; height: 100%; }
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 0.26rem 0.75rem;
+      border-radius: 999px;
+    }
+    .cover-lead { font-size: clamp(1.05rem, 1.48vw, 1.26rem); color: var(--ink-secondary); max-width: 64ch; line-height: 1.58; margin: 0.55rem 0 0; }
+    .cover-meta { display: flex; flex-wrap: wrap; gap: 0.55rem 1.4rem; font-size: 0.85rem; color: var(--ink-muted); }
+    .cover-meta strong { color: var(--ink); }
+
+    /* Footer */
+    .deck-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 48px;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 95%, transparent);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+    .nav-controls { display: flex; align-items: center; gap: 0.45rem; }
+    .nav-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.28rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 640;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .slide-counter { font-family: var(--font-mono); font-weight: 700; color: var(--ink); min-width: 4.8rem; text-align: center; }
+    .footer-hints { display: flex; align-items: center; gap: 0.85rem; font-size: 0.74rem; }
+    .footer-hints kbd {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.06rem 0.3rem;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 48px;
+      height: 144px;
+      z-index: 35;
+      background: var(--surface-subtle);
+      border-top: 2px solid var(--accent);
+      padding: 0.72rem 1.5rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.34rem;
+      overflow-y: auto;
+    }
+    body.notes-open .notes-drawer { display: flex; }
+    .notes-label { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; }
+    .notes-content { font-size: 0.91rem; line-height: 1.58; color: var(--ink); max-width: 1120px; }
+    .slide-notes { display: none; }
+
+    /* Overview Grid */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: color-mix(in srgb, var(--bg) 96%, transparent);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      padding: 1.4rem 2rem;
+      overflow-y: auto;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; max-width: 1220px; width: 100%; margin-inline: auto; }
+    .overview-head h3 { margin: 0; font-size: 1.12rem; }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.8rem; max-width: 1220px; width: 100%; margin-inline: auto; }
+    .overview-item {
+      appearance: none;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.82rem 0.95rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+    .overview-item:hover, .overview-item.current { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+    .overview-num { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); margin-bottom: 0.2rem; }
+    .overview-title { font-size: 0.9rem; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .overview-sub { font-size: 0.75rem; color: var(--ink-muted); margin-top: 0.22rem; }
+
+    @media (max-width: 980px) {
+      .deck-stage { padding: 0.85rem 1rem; overflow-y: auto; align-items: flex-start; }
+      .slide { height: auto; max-height: none; padding-bottom: 1rem; }
+      .agenda-grid, .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2, .grid-split, .grid-split-rev { grid-template-columns: 1fr; }
+      .footer-hints, .chrome-section, .chrome-sep { display: none; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      html, body { height: auto; overflow: visible; background: #FFFFFF !important; color: #0F172A !important; }
+      .deck-chrome, .deck-footer, .notes-drawer, .overview-modal { display: none !important; }
+      .deck-stage { position: static; display: block; padding: 0; }
+      .slide { display: flex !important; max-width: none; max-height: none; height: 185mm; page-break-after: always; break-after: page; padding: 4mm 0; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+
+    /* Offline Demo Appendix Slides & Lightbox */
+    .demo-grid { display: grid; gap: 0.78rem; align-items: stretch; }
+    .demo-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .demo-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .demo-grid-multi { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .demo-shot {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: zoom-in;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .demo-shot:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+    .demo-shot img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-grid-multi .demo-shot img { aspect-ratio: 16 / 9; max-height: 155px; }
+    .demo-shot figcaption { padding: 0.55rem 0.72rem; display: flex; flex-direction: column; gap: 0.22rem; }
+    .demo-cap-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem; }
+    .demo-cap-title { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+    .demo-cap-url { font-family: var(--font-mono); font-size: 0.68rem; color: var(--accent); background: var(--accent-soft); padding: 0.08rem 0.34rem; border-radius: 4px; }
+    .demo-cap-desc { margin: 0; font-size: 0.74rem; line-height: 1.42; color: var(--ink-secondary); }
+    .demo-grid-multi .demo-cap-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .lightbox-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(15, 23, 42, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      gap: 0.85rem;
+    }
+    .lightbox-modal.open { display: flex; }
+    .lightbox-modal img {
+      max-width: 94vw;
+      max-height: 82vh;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      background: #fff;
+    }
+    .lightbox-caption {
+      color: #F1F5F9;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      max-width: 960px;
+      text-align: center;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 1rem;
+      right: 1.25rem;
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 7px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+  </style>
+</head>
+<body>
+  <header class="deck-chrome">
+    <div class="chrome-left">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="chrome-title">從自己的電腦直連 DoughOps</span>
+      <span class="chrome-sep">/</span>
+      <span class="chrome-section" id="chrome-section">開場</span>
+    </div>
+    <div class="chrome-right">
+      <a class="chrome-btn" href="local-access-zh-prose.html" title="開啟完整文件">完整文件</a>
+      <button type="button" class="chrome-btn" id="btn-notes" title="切換講者備忘錄 (快捷鍵 N)">講者備忘 <kbd>N</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-overview" title="投影片總覽 (快捷鍵 G)">總覽 <kbd>G</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-theme" title="切換深淺色主題 (快捷鍵 D)">深色 <kbd>D</kbd></button>
+      <button type="button" class="chrome-btn" id="btn-fs" title="全螢幕簡報 (快捷鍵 F)">全螢幕 <kbd>F</kbd></button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </header>
+
+  <main class="deck-stage" id="deck-stage">
+
+    <!-- SLIDE 01: COVER -->
+    <section class="slide active" data-title="封面" data-section="開場">
+      <div class="cover-wrap">
+        <div>
+          <div class="cover-badge">DOUGHOPS INTERNAL PLATFORM · 10 分鐘功能展示</div>
+          <h1 style="margin-top: 0.7rem;">從自己的電腦直連 DoughOps<br>終端機 SSH 與桌面版 VS Code</h1>
+          <p class="cover-lead">裝好 <code>cloudflared</code> 之後，進 bastion 和打開 Coder workspace 都不用再開瀏覽器，也不用拿共用私鑰。</p>
+        </div>
+        <div class="agenda-grid">
+          <div class="agenda-card">
+            <div class="agenda-part">01</div>
+            <div class="agenda-name">多了什麼</div>
+            <div class="agenda-time">以前與現在</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">02</div>
+            <div class="agenda-name">終端機 SSH</div>
+            <div class="agenda-time"><code>ssh bastion</code></div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">03</div>
+            <div class="agenda-name">桌面版 VS Code</div>
+            <div class="agenda-time">打開 Coder workspace</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">04</div>
+            <div class="agenda-name">背後怎麼運作</div>
+            <div class="agenda-time">憑證與 token</div>
+          </div>
+          <div class="agenda-card">
+            <div class="agenda-part">05</div>
+            <div class="agenda-name">已知限制</div>
+            <div class="agenda-time">延遲與中繼</div>
+          </div>
+        </div>
+        <div class="cover-meta">
+          <span>對象：<strong>DoughOps GitHub org 的成員</strong></span>
+          <span>實測：<strong>macOS · cloudflared 2026.12.0 · Coder v2.40.2</strong></span>
+        </div>
+      </div>
+      <div class="slide-notes">
+        今天只展示能做什麼，不教安裝。重點是兩件事：終端機直接 ssh 到 bastion，以及用自己的 VS Code 打開 Coder workspace。
+      </div>
+    </section>
+
+    <!-- SLIDE 02: BEFORE / AFTER -->
+    <section class="slide" data-title="以前與現在" data-section="01 · 多了什麼">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">01</span> 多了什麼</div>
+        <h2>以前得開瀏覽器的兩件事，現在在自己電腦上就能做</h2>
+        <p class="slide-sub">兩條路都用 GitHub 帳號通過 Cloudflare Access，bastion 不必對外開任何埠。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card subtle">
+            <div class="card-eyebrow">以前</div>
+            <h3 class="card-title">進 bastion 與寫程式都靠瀏覽器</h3>
+            <ul class="clean-list">
+              <li>進 bastion：<code>make ssh</code> 要 vault 密碼解開共用私鑰，或開 <code>ssh.dough-ops.com</code> 網頁終端機</li>
+              <li>Coder workspace：只能用網頁版 VS Code，沒有自己的擴充套件與快捷鍵</li>
+            </ul>
+          </div>
+          <div class="card good">
+            <div class="card-eyebrow">現在</div>
+            <h3 class="card-title">終端機和桌面版 VS Code 直接連</h3>
+            <ul class="clean-list">
+              <li>終端機打 <code>ssh bastion</code>，<code>scp</code>、<code>rsync</code> 也通</li>
+              <li>Coder 網頁按 <strong>VS Code Desktop</strong>，自己的 VS Code 開新視窗連進 workspace</li>
+            </ul>
+          </div>
+        </div>
+        <div class="takeaway-bar good">
+          <div><strong>只看你是不是 GitHub org 成員。</strong>電腦上不留長期有效的私鑰，掉了筆電也不必換 key。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        對比以前和現在。make ssh 是給維護平台的人用的，需要 vault 密碼；新的兩條路只要 GitHub org 成員身分。
+      </div>
+    </section>
+
+    <!-- SLIDE 03: SSH -->
+    <section class="slide" data-title="終端機 ssh bastion" data-section="02 · 終端機 SSH">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">02</span> 終端機 SSH</div>
+        <h2>bastion 變成一台普通的 SSH 主機</h2>
+        <p class="slide-sub">下面是實際跑一次的輸出，<code>kubectl</code> 跟在 bastion 上操作一樣。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split">
+          <div class="code-box">
+            <div class="code-box-head">
+              <span>自己電腦的終端機</span>
+              <span>bash</span>
+            </div>
+            <pre><code>$ <span class="code-hl">ssh bastion</span> 'hostname; whoami; kubectl get nodes --no-headers | wc -l'
+bastion
+ubuntu
+8
+$ <span class="code-hl">scp ./notes.md bastion:/tmp/</span></code></pre>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.85rem; justify-content: center;">
+            <div class="card accent">
+              <div class="card-eyebrow">第一次</div>
+              <h3 class="card-title">跳出瀏覽器走一次 GitHub 登入</h3>
+              <p>瀏覽器已經登入過 Access 就直接放行，之後一個月內不用再登入。</p>
+            </div>
+            <div class="card">
+              <div class="card-eyebrow">每一次</div>
+              <h3 class="card-title">自動換一張幾分鐘就過期的憑證</h3>
+              <p>帳號名稱是 email 前綴，bastion 的登入紀錄對得上人。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        現場可以直接 demo：ssh bastion 跑 kubectl get nodes。強調建在 ssh 上的工具都能用，scp、rsync、ssh -L 埠轉發。
+      </div>
+    </section>
+
+    <!-- SLIDE 04: VS CODE DESKTOP -->
+    <section class="slide" data-title="桌面版 VS Code 開 workspace" data-section="03 · 桌面版 VS Code">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">03</span> 桌面版 VS Code</div>
+        <h2>在 Coder 網頁按一下，workspace 就在自己的 VS Code 裡打開</h2>
+        <p class="slide-sub">網頁版和桌面版看到的是同一個 workspace、同一個家目錄，可以交替用。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="step-node">
+            <div class="step-num">STEP 01</div>
+            <div class="step-title">按 VS Code Desktop</div>
+            <div class="step-desc">在 <code>coder.dough-ops.com</code> 的 workspace 頁面，網頁版 VS Code 旁邊那一顆。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 02</div>
+            <div class="step-title">本機 VS Code 開新視窗</div>
+            <div class="step-desc">Coder 擴充套件透過 Remote-SSH 連進 workspace 容器，打開 <code>/home/coder</code>。</div>
+          </div>
+          <div class="step-node">
+            <div class="step-num">STEP 03</div>
+            <div class="step-title">照平常的方式寫程式</div>
+            <div class="step-desc">終端機裡 <code>kubectl</code>、<code>ssh &lt;節點名稱&gt;</code> 都設定好了，服務埠可以轉到自己的 <code>localhost</code>。</div>
+          </div>
+        </div>
+        <table class="slide-table">
+          <thead><tr><th>在桌面版 VS Code 裡</th><th>實際發生在哪裡</th></tr></thead>
+          <tbody>
+            <tr><td>主題、快捷鍵、設定</td><td>自己電腦上的 VS Code</td></tr>
+            <tr><td><code>/home/coder</code></td><td>bastion 的 <code>/userap/&lt;你的 Coder 帳號&gt;</code>，刪掉 workspace 也還在</td></tr>
+            <tr><td>內建終端機</td><td>workspace 容器</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-notes">
+        demo：在 Coder 網頁按 VS Code Desktop，本機 VS Code 開新視窗，打開終端機跑 kubectl get nodes。延遲高的網路環境下見最後一頁的限制。
+      </div>
+    </section>
+
+    <!-- SLIDE 05: HOW IT WORKS -->
+    <section class="slide" data-title="背後怎麼運作" data-section="04 · 背後怎麼運作">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">04</span> 背後怎麼運作</div>
+        <h2><code>cloudflared</code> 替不會開瀏覽器的程式拿通行證</h2>
+        <p class="slide-sub">瀏覽器靠登入後的 cookie 通過 Cloudflare Access；<code>ssh</code> 和 VS Code 擴充套件改由 <code>cloudflared</code> 代勞。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card accent">
+            <div class="card-eyebrow">終端機 SSH · ssh.dough-ops.com</div>
+            <h3 class="card-title">短效 SSH 憑證</h3>
+            <ul class="clean-list">
+              <li>Access 替這個 Application 保管一把 SSH CA</li>
+              <li><code>cloudflared</code> 每次連線前請 Cloudflare 簽一張幾分鐘就過期的憑證</li>
+              <li>bastion 的 sshd 認得這把 CA 就放行</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <div class="card-eyebrow">桌面版 VS Code · coder.dough-ops.com</div>
+            <h3 class="card-title"><code>cf-access-token</code> header</h3>
+            <ul class="clean-list">
+              <li>Coder 擴充套件的 <code>coder.headerCommand</code> 每次請求前跑一個指令</li>
+              <li>指令請 <code>cloudflared</code> 印出 Access token，放進 header 送出</li>
+              <li>Access 看到有效 token 就放行，跟瀏覽器帶 cookie 是同一回事</li>
+            </ul>
+          </div>
+        </div>
+        <div class="takeaway-bar">
+          <div><strong>有效期限：</strong>SSH 的 Access 登入約一個月；每張 SSH 憑證實測約 4 分鐘；Coder 的 Access token 24 小時，到期後 <code>cloudflared</code> 再開一次瀏覽器。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        兩條路的差別：SSH 用 Access 的 SSH CA 簽短效憑證；HTTP 用 cf-access-token header。Coder 本身的登入走 Keycloak，不會幾分鐘就被登出。
+      </div>
+    </section>
+
+    <!-- SLIDE 06: LIMITS -->
+    <section class="slide" data-title="已知限制" data-section="05 · 已知限制">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">05</span> 已知限制</div>
+        <h2>延遲太高時，VS Code 會連不上</h2>
+        <p class="slide-sub">都是實測時碰到的狀況。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card danger">
+            <div class="card-eyebrow">超過 250 ms 就失敗</div>
+            <h3 class="card-title">Coder 擴充套件登入失敗</h3>
+            <p>Node 對每個 IP 只等 250 ms。開著 Tailscale exit node 繞回台灣時約 300 ms，VS Code 跳出 <code>connect ETIMEDOUT</code>。關掉 exit node 再按一次。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">不是直連</div>
+            <h3 class="card-title">workspace 走 Coder 的中繼</h3>
+            <p>電腦和 workspace 打不通直連，改走 Coder server 內建的 DERP 中繼。功能一樣，打字延遲略高。</p>
+          </div>
+          <div class="card subtle">
+            <div class="card-eyebrow">每 24 小時</div>
+            <h3 class="card-title">重新登入一次</h3>
+            <p>Coder 的 Access token 到期後，<code>cloudflared</code> 會再開一次瀏覽器，瀏覽器還記得 GitHub 登入就一閃而過。</p>
+          </div>
+        </div>
+        <div class="takeaway-bar good">
+          <div><strong>終端機 SSH 與 <code>coder</code> CLI 不受 250 ms 的限制影響，</strong>它們不是 Node 寫的。</div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        第一個限制最容易踩到：VPN exit node 讓延遲變高。看到 Failed to log in to Coder server 就先關 VPN。
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notes-drawer" aria-label="講者備忘錄">
+    <div class="notes-label">講者備忘錄與時間節奏（僅供報告參考 · 按 N 隱藏）</div>
+    <div class="notes-content" id="notes-content"></div>
+  </aside>
+
+  <!-- Bottom Navigation -->
+  <footer class="deck-footer">
+    <div class="nav-controls">
+      <button type="button" class="nav-btn" id="btn-prev" aria-label="上一頁">← 上一頁</button>
+      <span class="slide-counter" id="slide-counter">1 / 6</span>
+      <button type="button" class="nav-btn" id="btn-next" aria-label="下一頁">下一頁 →</button>
+    </div>
+    <div class="footer-hints">
+      <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> 翻頁</span>
+      <span><kbd>N</kbd> 講者備忘</span>
+      <span><kbd>G</kbd> 總覽</span>
+      <span><kbd>D</kbd> 深淺色</span>
+      <span><kbd>F</kbd> 全螢幕</span>
+    </div>
+  </footer>
+
+  <!-- Overview Grid Modal -->
+  <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="投影片總覽">
+    <div class="overview-head">
+      <h3>投影片總覽（共 6 頁 · 點擊跳轉）</h3>
+      <button type="button" class="chrome-btn" id="btn-overview-close">關閉 <kbd>Esc</kbd></button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+
+  <!-- Lightbox Modal for Appendix Screenshots -->
+  <div class="lightbox-modal" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="截圖放大檢視">
+    <button type="button" class="lightbox-close" id="lightbox-close">關閉 (Esc)</button>
+    <img id="lightbox-img" src="" alt="" />
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      let current = 0;
+
+      const elCounter = document.getElementById("slide-counter");
+      const elSection = document.getElementById("chrome-section");
+      const elProgress = document.getElementById("progress-fill");
+      const elNotes = document.getElementById("notes-content");
+      const btnPrev = document.getElementById("btn-prev");
+      const btnNext = document.getElementById("btn-next");
+      const btnNotes = document.getElementById("btn-notes");
+      const btnTheme = document.getElementById("btn-theme");
+      const btnOverview = document.getElementById("btn-overview");
+      const btnOverviewClose = document.getElementById("btn-overview-close");
+      const btnFs = document.getElementById("btn-fs");
+      const overviewModal = document.getElementById("overview-modal");
+      const overviewGrid = document.getElementById("overview-grid");
+
+      slides.forEach((s, idx) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "overview-item";
+        item.innerHTML = `
+          <div class="overview-num">${String(idx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}</div>
+          <div class="overview-title">${s.dataset.title || ""}</div>
+          <div class="overview-sub">${s.dataset.section || ""}</div>
+        `;
+        item.addEventListener("click", () => {
+          goTo(idx);
+          toggleOverview(false);
+        });
+        overviewGrid.appendChild(item);
+      });
+
+      function goTo(index, pushHash = true) {
+        current = Math.max(0, Math.min(total - 1, index));
+        slides.forEach((s, i) => s.classList.toggle("active", i === current));
+        elCounter.textContent = `${current + 1} / ${total}`;
+        elSection.textContent = slides[current].dataset.section || "";
+        elProgress.style.width = `${((current + 1) / total) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+
+        const noteEl = slides[current].querySelector(".slide-notes");
+        elNotes.textContent = noteEl ? noteEl.textContent.trim() : "本頁無額外講者備忘。";
+
+        Array.from(overviewGrid.children).forEach((el, i) => {
+          el.classList.toggle("current", i === current);
+        });
+
+        if (pushHash) {
+          history.replaceState(null, "", `#${current + 1}`);
+        }
+      }
+
+      function toggleNotes() {
+        const open = document.body.classList.toggle("notes-open");
+        btnNotes.classList.toggle("active", open);
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewModal.classList.contains("open");
+        overviewModal.classList.toggle("open", open);
+        btnOverview.classList.toggle("active", open);
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btnTheme.innerHTML = '深色 <kbd>D</kbd>';
+          localStorage.setItem("doughops-slides-theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btnTheme.innerHTML = '淺色 <kbd>D</kbd>';
+          localStorage.setItem("doughops-slides-theme", "dark");
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      btnPrev.addEventListener("click", () => goTo(current - 1));
+      btnNext.addEventListener("click", () => goTo(current + 1));
+      btnNotes.addEventListener("click", toggleNotes);
+      btnOverview.addEventListener("click", () => toggleOverview());
+      btnOverviewClose.addEventListener("click", () => toggleOverview(false));
+      btnTheme.addEventListener("click", toggleTheme);
+      btnFs.addEventListener("click", toggleFullscreen);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key;
+        if (overviewModal.classList.contains("open")) {
+          if (key === "Escape" || key.toLowerCase() === "g") {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+        if (key === "ArrowRight" || key === "PageDown" || key === " " || key.toLowerCase() === "j") {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (key === "ArrowLeft" || key === "PageUp" || key.toLowerCase() === "k") {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (key === "End") {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (key.toLowerCase() === "n") {
+          e.preventDefault();
+          toggleNotes();
+        } else if (key.toLowerCase() === "g") {
+          e.preventDefault();
+          toggleOverview(true);
+        } else if (key.toLowerCase() === "d") {
+          e.preventDefault();
+          toggleTheme();
+        } else if (key.toLowerCase() === "f") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      let touchStartX = null;
+      document.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) {
+          goTo(dx < 0 ? current + 1 : current - 1);
+        }
+        touchStartX = null;
+      }, { passive: true });
+
+      if (localStorage.getItem("doughops-slides-theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        btnTheme.innerHTML = '淺色 <kbd>D</kbd>';
+      }
+      const hashNum = parseInt(location.hash.replace("#", ""), 10);
+      goTo(!isNaN(hashNum) ? hashNum - 1 : 0, false);
+
+      window.addEventListener("hashchange", () => {
+        const n = parseInt(location.hash.replace("#", ""), 10);
+        if (!isNaN(n) && n - 1 !== current) goTo(n - 1, false);
+      });
+
+      const lbModal = document.getElementById("lightbox-modal");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-caption");
+      const lbClose = document.getElementById("lightbox-close");
+      function closeLightbox() { lbModal.classList.remove("open"); }
+      document.querySelectorAll(".demo-shot").forEach((fig) => {
+        fig.addEventListener("click", () => {
+          const img = fig.querySelector("img");
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = fig.getAttribute("data-caption") || img.alt;
+          lbModal.classList.add("open");
+        });
+      });
+      lbClose.addEventListener("click", closeLightbox);
+      lbModal.addEventListener("click", (e) => { if (e.target === lbModal) closeLightbox(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && lbModal.classList.contains("open")) {
+          e.stopImmediatePropagation();
+          closeLightbox();
+        }
+      }, true);
+
+    })();
+  </script>
+</body>
+</html>

@@ -22,6 +22,7 @@
       <a class="nav-link" href="welcome.html"><span class="icon">🚪</span> DoughOps 平台</a>
       <a class="nav-link" href="getting-started.html"><span class="icon">🚀</span> 從零開始建置</a>
       <a class="nav-link" href="user-guide.html"><span class="icon">🧑‍💻</span> 叢集使用手冊</a>
+      <a class="nav-link" href="local-access-zh-prose.html"><span class="icon">💻</span> 從本機直連</a>
       <a class="nav-link" href="teardown.html"><span class="icon">🧨</span> 全部拆除</a>
       <a class="nav-link" href="glossary.html"><span class="icon">📖</span> 術語表</a>
     </div>
@@ -179,7 +180,7 @@ scripts/ansible.sh ansible-playbook playbooks/bastion/coder.yml
 
 <h3 id="known-limits">已知限制</h3>
 <ul>
-  <li><strong>桌面版 VS Code 與筆電上的 <code>coder</code> CLI 目前連不上。</strong>它們是非瀏覽器的 client，無法走完 Cloudflare Access 的互動式 GitHub 登入，被擋在 <code>coder.dough-ops.com</code> 外面。目前只能用網頁版（code-server）。要放行得另開 path-scoped 的 bypass Application，做法同 <code>gitlab-direct</code>，尚未做。</li>
+  <li><strong>桌面版 VS Code 與 <code>coder</code> CLI 要靠 <code>cloudflared</code> 帶 Access token。</strong>它們不會走 Cloudflare Access 的互動式登入，Coder 擴充套件的 <code>coder.headerCommand</code> 請 <code>cloudflared</code> 印出 token，放進 <code>cf-access-token</code> header。到 Cloudflare 的連線超過 250 ms 時擴充套件會登入失敗（Node 每個 IP 只等 250 ms）。用法與限制見 <a href="local-access-zh-prose.html">從本機直連</a>。</li>
   <li>Coder 與 GitLab、Keycloak、Vault 共用 bastion 的資源，每個 workspace 最多 3 GB 記憶體，同時開很多個會擠到 bastion 上其他服務。bastion 掛掉時 Coder 也不可用。</li>
   <li>workspace image 是 <code>codercom/enterprise-base:ubuntu</code>，role 在 bastion 上沒有時才會拉，不會自動更新。</li>
 </ul>
