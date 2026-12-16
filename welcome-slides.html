@@ -620,6 +620,40 @@
       .slide:last-child { page-break-after: auto; break-after: auto; }
     }
 
+    /* 本機直連宣傳頁：終端機與 VS Code 的連線後畫面示意（純 HTML/CSS，不是截圖） */
+    .mock-window { background: #0B1220; border: 1px solid #263244; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-md); display: flex; flex-direction: column; min-height: 0; }
+    .mock-titlebar { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; background: #1A2332; border-bottom: 1px solid #263244; font-family: var(--font-mono); font-size: 0.72rem; color: #94A3B8; }
+    .mock-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .mock-dot.r { background: #F87171; } .mock-dot.y { background: #FBBF24; } .mock-dot.g { background: #34D399; }
+    .mock-title { flex: 1; text-align: center; margin-right: 2.4rem; }
+    .mock-term { margin: 0; padding: 0.85rem 1rem; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; color: #E2E8F0; white-space: pre; overflow: hidden; }
+    .mock-term .p { color: #34D399; } .mock-term .c { color: #7DD3FC; font-weight: 650; } .mock-term .m { color: #94A3B8; }
+    .mock-term .cur { display: inline-block; width: 0.55em; background: #E2E8F0; }
+    .vsc { display: grid; grid-template-columns: 34px 168px 1fr; grid-template-rows: 1fr auto auto; height: 100%; min-height: 0; font-family: var(--font-sans); }
+    .vsc-act { grid-row: 1 / 3; background: #111827; border-right: 1px solid #263244; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding-top: 0.7rem; }
+    .vsc-act i { width: 16px; height: 16px; border: 2px solid #64748B; border-radius: 4px; display: block; }
+    .vsc-act i.on { border-color: #E2E8F0; }
+    .vsc-side { grid-row: 1 / 3; background: #0F172A; border-right: 1px solid #263244; padding: 0.55rem 0.6rem; font-size: 0.74rem; color: #CBD5E1; }
+    .vsc-side .h { font-size: 0.64rem; letter-spacing: 0.06em; color: #94A3B8; margin-bottom: 0.45rem; }
+    .vsc-side .f { padding: 0.14rem 0.35rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.72rem; }
+    .vsc-side .f.on { background: #1E3A5F; color: #F1F5F9; }
+    .vsc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .vsc-tab { background: #0B1220; border-bottom: 1px solid #263244; font-family: var(--font-mono); font-size: 0.72rem; color: #E2E8F0; padding: 0.4rem 0.8rem; }
+    .vsc-code { margin: 0; padding: 0.6rem 0.9rem; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.5; color: #E2E8F0; white-space: pre; overflow: hidden; flex: 1; }
+    .vsc-code .k { color: #C084FC; } .vsc-code .s { color: #86EFAC; } .vsc-code .n { color: #64748B; }
+    .vsc-term { grid-column: 2 / 4; border-top: 1px solid #263244; background: #0B1220; }
+    .vsc-term .bar { font-size: 0.64rem; letter-spacing: 0.06em; color: #94A3B8; padding: 0.35rem 0.8rem 0; }
+    .vsc-term pre { margin: 0; padding: 0.3rem 0.8rem 0.55rem; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.5; color: #E2E8F0; white-space: pre; }
+    .vsc-term .p { color: #34D399; } .vsc-term .c { color: #7DD3FC; font-weight: 650; }
+    .vsc-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 0.8rem; background: #1D4ED8; color: #FFFFFF; font-size: 0.7rem; font-family: var(--font-mono); }
+    .vsc-status .remote { background: #16A34A; padding: 0.28rem 0.7rem; font-weight: 700; }
+    .mock-cap { font-size: 0.74rem; color: var(--ink-muted); margin-top: 0.4rem; text-align: right; }
+    .promo-steps { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+    .promo-step-label { font-size: 0.86rem; font-weight: 720; color: var(--ink); margin-bottom: 0.3rem; }
+    .promo-step-label .n { display: inline-block; min-width: 1.5em; color: var(--accent); font-family: var(--font-mono); }
+    .fake-btn { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0.38rem 0.75rem; font-size: 0.84rem; font-weight: 650; color: var(--ink); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .fake-btn.primary { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
     /* Offline Demo Appendix Slides & Lightbox */
     .demo-grid { display: grid; gap: 0.78rem; align-items: stretch; }
     .demo-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1910,11 +1944,142 @@ spec:
       </div>
     </section>
 
-    <!-- ==================== SLIDE: LOCAL ACCESS ==================== -->
-    <section class="slide" data-title="不開瀏覽器也能進平台：本機 SSH 與桌面版 VS Code" data-section="PART 04 · 日常開發與平台維運">
+    <!-- ==================== SLIDE: LOCAL SSH ==================== -->
+    <section class="slide" data-title="本機終端機一行 ssh 進 bastion" data-section="PART 04 · 日常開發與平台維運">
       <div class="slide-head">
-        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 裝了 cloudflared 之後</div>
-        <h2>不開瀏覽器也能進平台：終端機 <code>ssh bastion</code>、桌面版 VS Code 開 Coder</h2>
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 裝了 cloudflared 之後 ①</div>
+        <h2>在自己的終端機打 <code>ssh bastion</code>，直接進到 bastion</h2>
+        <p class="slide-sub">不用共用私鑰、不用 vault 密碼，用 GitHub 帳號登入。<code>scp</code>、<code>rsync</code>、<code>ssh -L</code> 也一起能用。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-rev" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
+          <div class="promo-steps">
+            <div>
+              <div class="promo-step-label"><span class="n">1</span>在 <code>~/.ssh/config</code> 加這段</div>
+              <div class="code-box">
+                <div class="code-box-head"><span>~/.ssh/config</span><span>ssh</span></div>
+                <pre style="font-size: 0.74rem;"><code><span class="code-hl">Host bastion</span>
+  HostName ssh.dough-ops.com
+  User ubuntu
+
+Match host ssh.dough-ops.com exec "cloudflared access ssh-gen --hostname %h"
+  <span class="code-hl">ProxyCommand cloudflared access ssh --hostname %h</span>
+  IdentityFile ~/.cloudflared/%h-cf_key
+  CertificateFile ~/.cloudflared/%h-cf_key-cert.pub</code></pre>
+              </div>
+            </div>
+            <div>
+              <div class="promo-step-label"><span class="n">2</span>連線</div>
+              <div class="code-box">
+                <pre><code>$ <span class="code-hl">ssh bastion</span></code></pre>
+              </div>
+            </div>
+            <div class="takeaway-bar good" style="margin-top: 0;">
+              <div>第一次會跳出瀏覽器登入 GitHub，之後一個月內直接連；每次連線自動換一張幾分鐘就過期的憑證。</div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; min-width: 0;">
+            <div class="mock-window" style="flex: 1;">
+              <div class="mock-titlebar"><span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span><span class="mock-title">Terminal — ssh bastion</span></div>
+              <pre class="mock-term"><span class="p">~ $</span> <span class="c">ssh bastion</span>
+<span class="p">ubuntu@bastion:~$</span> <span class="c">kubectl get nodes</span>
+NAME      STATUS   ROLES           AGE    VERSION
+ap-0001   Ready    worker          132d   v1.34.10
+ap-0002   Ready    worker          132d   v1.34.10
+ap-0003   Ready    worker          132d   v1.34.10
+l4-0001   Ready    l4lb            132d   v1.34.10
+l4-0002   Ready    l4lb            132d   v1.34.10
+ms-0001   Ready    control-plane   132d   v1.34.10
+ms-0002   Ready    control-plane   132d   v1.34.10
+ms-0003   Ready    control-plane   132d   v1.34.10
+<span class="p">ubuntu@bastion:~$</span> <span class="c">scp bastion:/tmp/report.txt .</span>
+<span class="m">report.txt                  100%  2KB  41.2KB/s   00:00</span>
+<span class="p">ubuntu@bastion:~$</span> <span class="cur">&nbsp;</span></pre>
+            </div>
+            <div class="mock-cap">連線後畫面示意（<code>kubectl get nodes</code> 為實際輸出）</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1 分鐘】宣傳重點：裝好 cloudflared、貼上這段 ssh config，之後就是一般的 ssh bastion。第一次會開瀏覽器走 GitHub 登入，之後一個月不用再登入。可以現場示範 ssh bastion 跑 kubectl get nodes。Windows 的 config 路徑和 cloudflared 路徑不同，原理一樣。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE: LOCAL VS CODE ==================== -->
+    <section class="slide" data-title="本機 VS Code 直接打開 Coder workspace" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 裝了 cloudflared 之後 ②</div>
+        <h2>用自己電腦上的 VS Code，直接打開 Coder workspace</h2>
+        <p class="slide-sub">主題、快捷鍵、擴充套件都是自己的；檔案、終端機、<code>kubectl</code> 都在 workspace 裡。</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-split-rev">
+          <div class="promo-steps">
+            <div>
+              <div class="promo-step-label"><span class="n">1</span>VS Code 裝 Coder 擴充套件，設定加一行</div>
+              <div class="code-box">
+                <div class="code-box-head"><span>VS Code settings.json</span><span>json</span></div>
+                <pre style="white-space: pre-wrap; word-break: break-all;"><code>"<span class="code-hl">coder.headerCommand</span>": "echo \"cf-access-token=$(cloudflared access login --no-verbose --auto-close https://coder.dough-ops.com)\""</code></pre>
+              </div>
+            </div>
+            <div>
+              <div class="promo-step-label"><span class="n">2</span>在 <code>coder.dough-ops.com</code> 的 workspace 頁面按</div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="fake-btn">VS Code</span>
+                <span class="fake-btn primary">VS Code Desktop</span>
+                <span class="fake-btn">Terminal</span>
+              </div>
+            </div>
+            <div class="takeaway-bar good" style="margin-top: 0;">
+              <div>本機 VS Code 自動開新視窗連進 workspace。第一次約一分半鐘（下載 <code>coder</code> 程式、裝 VS Code Server），之後幾秒就開好。</div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; min-width: 0;">
+            <div class="mock-window" style="flex: 1;">
+              <div class="mock-titlebar"><span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span><span class="mock-title">app.py — hello-coder [Coder: alice/dev]</span></div>
+              <div class="vsc" style="flex: 1;">
+                <div class="vsc-act"><i class="on"></i><i></i><i></i><i></i></div>
+                <div class="vsc-side">
+                  <div class="h">EXPLORER · HELLO-CODER</div>
+                  <div class="f">▸ tests</div>
+                  <div class="f on">app.py</div>
+                  <div class="f">Makefile</div>
+                  <div class="f">README.md</div>
+                </div>
+                <div class="vsc-main">
+                  <div class="vsc-tab">app.py</div>
+                  <pre class="vsc-code"><span class="n"> 1</span>  <span class="k">import</span> os
+<span class="n"> 2</span>  <span class="k">from</span> http.server <span class="k">import</span> ThreadingHTTPServer
+<span class="n"> 3</span>
+<span class="n"> 4</span>  <span class="k">def</span> main():
+<span class="n"> 5</span>      port = int(os.environ.get(<span class="s">"PORT"</span>, <span class="s">"8000"</span>))
+<span class="n"> 6</span>      server = ThreadingHTTPServer((<span class="s">""</span>, port), Handler)
+<span class="n"> 7</span>      server.serve_forever()</pre>
+                </div>
+                <div class="vsc-term">
+                  <div class="bar">TERMINAL</div>
+                  <pre><span class="p">coder@dev:~/hello-coder$</span> <span class="c">kubectl get nodes --no-headers | wc -l</span>
+8
+<span class="p">coder@dev:~/hello-coder$</span> <span class="c">make run</span>
+listening on http://localhost:8000  (Ctrl+C 停止)</pre>
+                </div>
+                <div class="vsc-status"><span class="remote">⇄ Coder: alice/dev</span><span>main</span><span>Ports: 8000 → localhost:8000</span></div>
+              </div>
+            </div>
+            <div class="mock-cap">連線後畫面示意（帳號與 workspace 名稱為範例）</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-notes">
+        【約 1 分鐘】宣傳重點：VS Code 裝 Coder 擴充套件、settings.json 加 coder.headerCommand，之後在 Coder 網頁按 VS Code Desktop，本機 VS Code 就直接連進 workspace。左下角綠色是遠端連線標記，終端機在 workspace 裡，跑起來的服務埠可以轉到自己的 localhost。網路繞遠路（例如 VPN 從別的國家出去）時擴充套件可能登入失敗，見下一頁。
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE: LOCAL ACCESS ==================== -->
+    <section class="slide" data-title="背後怎麼運作：cloudflared 替終端機和 VS Code 拿通行證" data-section="PART 04 · 日常開發與平台維運">
+      <div class="slide-head">
+        <div class="slide-kicker"><span class="pill">PART 04 · 日常開發上線</span> 裝了 cloudflared 之後 ③</div>
+        <h2>背後怎麼運作：兩條路都先通過 Cloudflare Access</h2>
         <p class="slide-sub"><code>cloudflared</code> 替終端機和 VS Code 拿 Cloudflare Access 通行證，一樣用 GitHub 登入。</p>
       </div>
       <div class="slide-body">
@@ -2555,7 +2720,7 @@ spec:
   <footer class="deck-footer">
     <div class="nav-controls">
       <button type="button" class="nav-btn" id="btn-prev" aria-label="上一頁">← 上一頁</button>
-      <span class="slide-counter" id="slide-counter">1 / 35</span>
+      <span class="slide-counter" id="slide-counter">1 / 37</span>
       <button type="button" class="nav-btn" id="btn-next" aria-label="下一頁">下一頁 →</button>
     </div>
     <div class="footer-hints">
@@ -2570,7 +2735,7 @@ spec:
   <!-- Overview Grid Modal -->
   <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="投影片總覽">
     <div class="overview-head">
-      <h3>投影片總覽（共 35 頁 · 點擊跳轉）</h3>
+      <h3>投影片總覽（共 37 頁 · 點擊跳轉）</h3>
       <button type="button" class="chrome-btn" id="btn-overview-close">關閉 <kbd>Esc</kbd></button>
     </div>
     <div class="overview-grid" id="overview-grid"></div>
