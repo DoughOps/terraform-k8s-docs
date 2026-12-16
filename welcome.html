@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DoughOps 平台完整導覽：在 OpenStack 模擬企業私有雲的 Kubernetes 平台</title>
-  <meta name="description" content="寫給 DoughOps 團隊工程師（使用者兼維護者）的單頁式專案總覽：完整涵蓋 DoughOps 提供的全部開發與維運能力（GitHub 組織、統一 GHCR、自架 GitLab 與分離式 CD Repo、Bastion 雙 Runner 容器化 Ansible、ArgoCD GitOps、全員 Admin 學習環境與 23 項核心服務／Operators）、三層架構、底層網路與重建邊界。" />
+  <title>DoughOps 平台導覽：在 OpenStack 模擬企業私有雲的 Kubernetes 平台</title>
+  <meta name="description" content="寫給 DoughOps 團隊工程師（使用者兼維護者）的單頁總覽：涵蓋 GitHub 組織與統一 GHCR、自架 GitLab 與分離式 CD Repo、Bastion 雙 Runner 容器化 Ansible、ArgoCD GitOps、全員 Admin 環境、23 項核心服務與 Operators，以及三層架構、底層網路與重建邊界。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M8 10h16v3H8zm0 6h12v3H8zm0 6h9v3H8z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -1074,7 +1074,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <a class="topbar-back" href="index.html" title="回到多頁文件站總覽">← 文件站</a>
-      <span class="topbar-title">DoughOps 平台完整導覽（terraform-k8s）</span>
+      <span class="topbar-title">DoughOps 平台導覽（terraform-k8s）</span>
       <span class="topbar-section-indicator" id="active-section-pill">01 · 1/7</span>
     </div>
     <div class="topbar-controls">
@@ -1098,10 +1098,11 @@
     <main id="main-content">
       <header class="doc-hero">
         <div class="doc-kicker">DOUGHOPS INTERNAL PLATFORM · TERRAFORM-K8S · AS 65000</div>
-        <h1>DoughOps 平台完整導覽：在 OpenStack 模擬企業私有雲的 Kubernetes 平台</h1>
-        <p class="doc-lead">寫給團隊每一位工程師的單頁總覽——我們既是這套平台的使用者，也是維護者。DoughOps 不只是一座 Kubernetes 叢集，而是一整套涵蓋 <strong>GitHub 組織與統一 GHCR、自架 GitLab 與分離式 Ansible／CD Repo、Bastion 雙 Runner 容器化變更、ArgoCD GitOps、全員 Admin 實戰權限，以及 23 項底層引擎、K8s Operators 與 17 個網頁服務</strong>的完整研發與維運平台。這份文件由外而內帶你看懂全部功能、完整架構、日常開發流程與修改重建方式。</p>
+        <h1>DoughOps 平台導覽：在 OpenStack 模擬企業私有雲的 Kubernetes 平台</h1>
+        <p class="doc-lead">這份單頁文件寫給團隊裡每一位工程師——大家平常在這裡跑自己的服務，也一起維護這套環境。DoughOps 除了 Kubernetes 叢集本身，還整合了 GitHub 組織與統一的 GHCR、自架 GitLab、分離式 Ansible／CD Repo、Bastion 雙 Runner、ArgoCD GitOps，以及 23 項底層引擎、K8s Operators 與 18 個網頁服務，而且全體成員都開了 Admin 權限。往下讀，你可以一次掌握平台有哪些工具、架構怎麼分工、平常怎麼上線服務，以及怎麼修改和重建整套環境。</p>
         <div class="hero-meta">
           <span>讀者：<strong>團隊全體工程師（使用者兼維護者）</strong></span>
+          <span>專屬網域：<strong><code>dough-ops.com</code>（自購專屬網域，由 Cloudflare 託管）</strong></span>
           <span class="hero-meta-extra">定位：<strong>全專案單頁總覽（Single Source of Truth）</strong></span>
           <span class="hero-meta-extra">版本基準：<strong>K8s v1.34 · Cilium 1.19.6 · Istio 1.30.3</strong></span>
         </div>
@@ -1144,22 +1145,22 @@
             <span class="chapter-pill">01</span>
             <span class="phase-tag">導言 · 目的、平台定位與參與方式</span>
           </div>
-          <h2>這份文件的目的：讓每位團隊成員既能直接使用平台，也有能力動手修改 <a class="anchor-link" href="#intro-purpose">#</a></h2>
+          <h2>這份文件的目的：會用平台，也能動手修改 <a class="anchor-link" href="#intro-purpose">#</a></h2>
         </div>
 
-        <p>DoughOps 是一套團隊共用的完整研發與維運平台，而且設計成「弄壞了隨時能重建」。我們提供的不只是 Kubernetes 叢集本身，而是從程式碼託管（GitHub 組織與自架 GitLab）、統一映像檔倉庫（<code>ghcr.io/doughops</code>）、Bastion 雙 Runner 容器化變更、ArgoCD GitOps 部署，到統一 SSO、Vault 機密與完整監控的一條龍環境。在這個團隊裡沒有「只負責用的人」與「只負責修的人」之分——每個人都能直接拿來跑自己的服務、練維運，也能動手改寫平台本身的 Terraform、Ansible 與 CI/CD。</p>
-        <p>這份導覽整合了 <code>DoughOps/terraform-k8s</code> 的完整程式碼、31 頁多頁文件站與所有已經上線的服務。看完後，你會清楚掌握四件事：DoughOps 提供哪些開發與維運功能、整套架構怎麼分工運作、平常怎麼從寫程式到透過 ArgoCD 上線，以及怎麼透過 Bastion 容器化 Pipeline 安全地修改與重建平台本身。</p>
+        <p>DoughOps 是一套團隊共用的完整研發與維運平台，而且設計成「弄壞了隨時能重建」。整套環境把日常開發會碰到的環節串在一起：GitHub 組織與自架 GitLab 管程式碼，<code>ghcr.io/doughops</code> 集中放映像檔，Bastion 雙 Runner 跑容器化變更，ArgoCD 負責 GitOps 部署，加上統一 SSO、Vault 機密與完整監控。在這個團隊裡，沒有「只負責用的人」和「只負責修的人」之分，每個人都能直接拿來跑自己的服務、練維運，也可以動手改寫底層的 Terraform、Ansible 與 CI/CD。</p>
+        <p>這份導覽整理了 <code>DoughOps/terraform-k8s</code> 的程式碼、31 頁多頁文件站和目前上線的所有服務。往下讀完，你會知道平台上有哪些工具、架構怎麼拆、自己的服務怎麼透過 ArgoCD 上線，以及怎麼用 Bastion 的容器化 Pipeline 修改或重建這套平台。</p>
 
         <div class="callout">
-          <div class="callout-title">為什麼刻意選用 OpenStack 模擬企業私有雲，且幫所有人開滿 Admin 權限？</div>
-          <p><strong>1. 真實模擬私有雲底層</strong>：如果要一個能跑 Pod 的叢集，<code>kind</code> 五分鐘就建好了，但它省掉的正好是機房裡最難的那幾層。我們刻意在 <code>cloudnative.tw</code> 的 OpenStack 純 IaaS 環境上模擬<strong>企業內部私有雲（On-Premise Private Cloud）</strong>——只拿最基礎的 VM、兩張網路與 1 個 Floating IP，不依賴公有雲託管服務，把三層網路、HA 控制平面、對外入口、統一 SSO、CI/CD 到自動化維運全部寫成程式碼。</p>
-          <p><strong>2. 刻意開放全員 Admin 權限，把平台變成真正的學習場</strong>：在一般受權限控管的正式環境裡，工程師平常多半只能以受限的一般使用者身分操作工具，沒機會親手碰底層設定與管理功能。因此在 DoughOps 上，我們刻意替每位團隊成員在所有核心服務都開放最高管理權限——包含 <strong>Vault（<code>oidc-admin</code>）</strong>、<strong>ArgoCD（<code>role:admin</code>）</strong>、<strong>GitLab（<code>doughops</code> Group Owner＋站台 Admin 名單）</strong>、<strong>Grafana／K8s Dashboard（透過 <code>oidc_admin_emails</code> 取得 <code>Admin</code>／<code>cluster-admin</code>）</strong>、<strong>Prometheus／Alertmanager／Hubble 全功能</strong>，以及 Bastion 上的完整 <code>kubectl</code> 與 IaC 權限。任何想學的元件、想試的 Operator 設定或破壞性測試，都可以直接以 <strong>Admin 視角</strong>親手實作——弄壞了隨時能一鍵重建。</p>
+          <div class="callout-title">為什麼用 OpenStack 模擬企業私有雲，還幫所有人開滿 Admin 權限？</div>
+          <p><strong>1. 貼近真實私有雲底層</strong>：如果要一個能跑 Pod 的叢集，<code>kind</code> 五分鐘就建好了，但它省掉的正好是機房裡最難的那幾層。我們選在 <code>cloudnative.tw</code> 的 OpenStack 純 IaaS 上模擬<strong>企業內部私有雲（On-Premise Private Cloud）</strong>，只拿最基本的 VM、兩張網路和 1 個 Floating IP，不靠公有雲託管服務，從三層網路、HA 控制平面、對外入口、統一 SSO、CI/CD 到自動化維運，全部用程式碼建出來。</p>
+          <p><strong>2. 全員開滿 Admin 權限，把平台當實戰練習場</strong>：在有權限控管的正式環境裡，工程師平常多半只拿到一般使用者權限，很難親手碰底層設定和管理後台。在 DoughOps 我們反過來做，替每位團隊成員在所有核心服務都開到最高權限：Vault 給 <code>oidc-admin</code>、ArgoCD 給 <code>role:admin</code>、GitLab 給 <code>doughops</code> Group Owner（名單內另含站台 Admin）、Grafana 與 K8s Dashboard 透過 <code>oidc_admin_emails</code> 給 <code>Admin</code> 和 <code>cluster-admin</code>，Prometheus、Alertmanager、Hubble 全功能開放，Bastion 上也有完整的 <code>kubectl</code> 與 IaC 權限。想學哪個元件、想試 Operator 設定，甚至想做破壞性測試，都可以直接用 Admin 身分親手做——弄壞了隨時能重建。</p>
         </div>
 
         <div class="metric-strip">
           <div class="metric-card">
             <div class="metric-value">23 項核心服務</div>
-            <div class="metric-label">涵蓋底層引擎、K8s Operators 與 17 個 <code>*.dough-ops.com</code> 入口</div>
+            <div class="metric-label">涵蓋底層引擎、K8s Operators 與 18 個 <code>*.dough-ops.com</code> 入口</div>
           </div>
           <div class="metric-card">
             <div class="metric-value">10 台 VM</div>
@@ -1175,13 +1176,13 @@
           </div>
         </div>
 
-        <h3 id="join-doughops" data-slide-stop>開始使用與參與：加入 DoughOps 的 4 個步驟 <a class="anchor-link" href="#join-doughops">#</a></h3>
-        <p>整個平台的權限來源只有一個，就是 GitHub 上的 <code>doughops</code> 組織。完成下面四步，你就能以高階／Admin 權限操作全平台 23 項服務並動手修改基礎設施：</p>
+        <h3 id="join-doughops" data-slide-stop>加入 DoughOps 的 4 個步驟 <a class="anchor-link" href="#join-doughops">#</a></h3>
+        <p>整個平台的權限來源只有一個，就是 GitHub 上的 <code>doughops</code> 組織。照下面四步做完，你就能用高階／Admin 權限操作全平台 23 項服務，也能動手改基礎設施：</p>
         <ol>
-          <li><strong>加入 GitHub <code>doughops</code> 組織</strong>：接受組織邀請後，所有 <code>*.dough-ops.com</code> 網址、各服務 SSO 與網頁版 SSH（<a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a>）都會直接開通。</li>
-          <li><strong>取得 Private Repo 權限</strong>：開通 <a href="https://github.com/DoughOps/terraform-k8s" target="_blank" rel="noopener"><code>DoughOps/terraform-k8s</code></a> 權限，整套平台的 Terraform、Ansible、腳本與文件都在這裡。</li>
-          <li><strong>領取 <code>.env</code>（本機直跑用）</strong>：不進版控，內含 <code>ANSIBLE_VAULT_PASSWORD</code>、S3 State 憑證（<code>AWS_*</code>）、<code>OS_PASSWORD</code> 與 <code>CLOUDFLARE_API_TOKEN</code>。即使手上沒有 <code>.env</code>，依然能正常使用平台所有服務，也能從 GitLab / GitHub 網頁觸發 CD Pipeline 修改平台。</li>
-          <li><strong>首次開啟 GitLab 自動建帳</strong>：用瀏覽器開一次 <a href="https://gitlab.dough-ops.com" target="_blank" rel="noopener"><code>https://gitlab.dough-ops.com</code></a> 會自動建立你的帳號；下一次執行 <code>bastion/gitlab-cd-repo.yml</code> 後，你就會成為 <code>doughops</code> group 的 Owner。</li>
+          <li><strong>加入 GitHub <code>doughops</code> 組織</strong>：接受組織邀請後，所有 <code>*.dough-ops.com</code> 網址、各服務 SSO 和網頁版 SSH（<a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a>）都會直接開通。</li>
+          <li><strong>取得 Private Repo 權限</strong>：開通 <a href="https://github.com/DoughOps/terraform-k8s" target="_blank" rel="noopener"><code>DoughOps/terraform-k8s</code></a> 的權限，整套平台的 Terraform、Ansible、腳本與文件都在這裡。</li>
+          <li><strong>領取 <code>.env</code>（本機直跑才需要）</strong>：這個檔案不進版控（<code>openstack/clouds.yaml</code> 已經進版控，但不含密碼，密碼從 <code>.env</code> 的 <code>OS_PASSWORD</code> 讀），裡面有 <code>ANSIBLE_VAULT_PASSWORD</code>、S3 State 憑證（<code>AWS_*</code>）、<code>OS_PASSWORD</code> 與 <code>CLOUDFLARE_API_TOKEN</code>。手上沒拿到 <code>.env</code> 也不影響日常使用，要改平台還是可以直接從 GitLab 或 GitHub 網頁觸發 CD Pipeline。</li>
+          <li><strong>首次開啟 GitLab 自動建帳</strong>：用瀏覽器開一次 <a href="https://gitlab.dough-ops.com" target="_blank" rel="noopener"><code>https://gitlab.dough-ops.com</code></a> 就會自動建立你的帳號；下一次跑完 <code>bastion/gitlab-cd-repo.yml</code> 後，你就會成為 <code>doughops</code> group 的 Owner。</li>
         </ol>
       </section>
 
@@ -1192,18 +1193,18 @@
             <span class="chapter-pill">02</span>
             <span class="phase-tag">全平台服務與元件 · 兩張總覽表＋依 K8s 分類逐項說明</span>
           </div>
-          <h2>DoughOps 提供的所有服務：總覽表與各分類詳細解說 <a class="anchor-link" href="#platform-services">#</a></h2>
+          <h2>DoughOps 提供哪些服務：總覽表與分類說明 <a class="anchor-link" href="#platform-services">#</a></h2>
         </div>
 
-        <p>在 DoughOps 上，<strong>不是只有掛成網頁的介面才叫服務</strong>——真正撐起日常開發與實驗的，還包含整套跑在 Kubernetes 內的 CNI、Service Mesh、CSI 儲存、憑證與機密 Operator、Prometheus 監控控制器以及 Bastion 雙 Runner。這一章先用<strong>兩張總覽表</strong>讓你一眼掌握全貌（第一張看 K8s 內部核心元件與引擎，第二張看 17+2 個對外網頁入口），表格下方再依照 <strong>CI/CD、網路、儲存、安全與身分、監控</strong> 五大分類逐項說明每個服務的原理與用法。</p>
+        <p>平台上的服務不只有看得到的網頁介面，撐起日常開發與實驗的，還包括跑在 Kubernetes 裡的 CNI、Service Mesh、CSI 儲存、憑證與機密 Operator、Prometheus 監控控制器，以及 Bastion 上的雙 Runner。這一章先放兩張總覽表方便查對：第一張列 K8s 內部元件與底層引擎，第二張列 18 個 <code>*.dough-ops.com</code> 網頁入口與 2 個公開同步站。往下再依 CI/CD、網路、儲存、安全與身分、監控五大類，逐項說明各服務的定位與用法。</p>
 
         <h3 id="service-catalog" data-slide-stop>2.1 全平台服務總覽（兩張總覽表） <a class="anchor-link" href="#service-catalog">#</a></h3>
 
-        <p><strong>總覽表一：Kubernetes 叢集內部服務、Operators 與底層引擎</strong>（不以網頁介面為主，但每個都是日常開發與學習的核心元件）：</p>
+        <p><strong>總覽表一：Kubernetes 叢集內部服務、Operators 與底層引擎</strong>（平常沒掛網頁介面，但都是日常開發與學習會用到的核心元件）：</p>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>分類</th><th>服務 / 元件與版本</th><th>執行位置</th><th>一句話定位</th></tr>
+              <tr><th>分類</th><th>服務 / 元件與版本</th><th>執行位置</th><th>用途</th></tr>
             </thead>
             <tbody>
               <tr><td><strong>網路</strong></td><td><code>Cilium eBPF CNI</code> (1.19.6)</td><td>K8s <code>cilium</code> ns</td><td>原生路由資料平面、取代 <code>kube-proxy</code>、eBPF 防火牆與 Hubble 引擎</td></tr>
@@ -1222,14 +1223,14 @@
           </table>
         </div>
 
-        <p><strong>總覽表二：17 個 <code>*.dough-ops.com</code> 網頁服務＋2 個公開同步站</strong>（點網址直接開新分頁，也可點分類標籤篩選或按 <kbd>/</kbd> 搜尋）：</p>
+        <p><strong>總覽表二：18 個 <code>*.dough-ops.com</code> 網頁服務＋2 個公開同步站</strong>（點網址直接開新分頁，也可點分類標籤篩選或按 <kbd>/</kbd> 搜尋）：</p>
         <div class="filter-bar" data-filter-group="services" role="toolbar" aria-label="篩選上線網頁服務">
-          <button type="button" class="filter-pill active" data-filter="all">全部 (19)</button>
-          <button type="button" class="filter-pill" data-filter="bastion">Bastion 外部生態系 (4)</button>
+          <button type="button" class="filter-pill active" data-filter="all">全部 (20)</button>
+          <button type="button" class="filter-pill" data-filter="bastion">Bastion 外部生態系 (5)</button>
           <button type="button" class="filter-pill" data-filter="obs">監控與觀測 (5)</button>
           <button type="button" class="filter-pill" data-filter="gitops">GitOps / 文件 / 範例 (6)</button>
           <button type="button" class="filter-pill" data-filter="sso">SSO 聯邦 (4)</button>
-          <span class="filter-count" data-filter-count="services">顯示 19 / 19 項</span>
+          <span class="filter-count" data-filter-count="services">顯示 20 / 20 項</span>
         </div>
 
         <div class="table-wrap">
@@ -1240,8 +1241,9 @@
             <tbody>
               <tr data-cat="bastion"><td><a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a></td><td>Bastion <code>sshd :22</code></td><td>Access <code>type=ssh</code> + 短效憑證（帳號為 email 前綴）</td><td><span class="tag tag-warn">家目錄清空</span></td></tr>
               <tr data-cat="bastion"><td><a href="https://vault.dough-ops.com" target="_blank" rel="noopener"><code>vault.dough-ops.com</code></a></td><td>Bastion systemd <code>:8200</code></td><td>Access + OIDC（全員 <code>oidc-admin</code>）</td><td><span class="tag tag-good">保留 · 自動 Unseal</span></td></tr>
-              <tr data-cat="bastion"><td><a href="https://keycloak.dough-ops.com" target="_blank" rel="noopener"><code>keycloak.dough-ops.com</code></a></td><td>Bastion Docker <code>:8090</code>（PG16）</td><td>後台 Admin 帳密；<code>/realms/doughops/*</code> Bypass</td><td><span class="tag tag-good">保留 (/userap)</span></td></tr>
+              <tr data-cat="bastion"><td><a href="https://keycloak.dough-ops.com/admin/doughops/console/" target="_blank" rel="noopener"><code>keycloak.dough-ops.com</code></a></td><td>Bastion Docker <code>:8090</code>（PG16）</td><td>後台 Admin 帳密；<code>/realms/doughops/*</code> Bypass</td><td><span class="tag tag-good">保留 (/userap)</span></td></tr>
               <tr data-cat="bastion"><td><a href="https://gitlab.dough-ops.com" target="_blank" rel="noopener"><code>gitlab.dough-ops.com</code></a></td><td>Bastion Omnibus <code>:8929</code></td><td>Access + OIDC（全員 Group Owner＋Admin 名單）</td><td><span class="tag tag-good">保留 (/userap)</span></td></tr>
+              <tr data-cat="bastion"><td><a href="https://coder.dough-ops.com" target="_blank" rel="noopener"><code>coder.dough-ops.com</code></a></td><td>Bastion Docker <code>:7080</code>（PG16）</td><td>Access + OIDC（全員 Owner，1 分鐘內自動升權；備援帳密）</td><td><span class="tag tag-good">保留 (/userap)</span></td></tr>
               <tr data-cat="obs"><td><a href="https://grafana.dough-ops.com" target="_blank" rel="noopener"><code>grafana.dough-ops.com</code></a></td><td>K8s <code>monitoring</code>（Chart 87.19.2）</td><td>Access + OIDC（名單內 <code>Admin</code>）</td><td><span class="tag tag-good">靜態 PV 保留</span></td></tr>
               <tr data-cat="obs"><td><a href="https://prometheus.dough-ops.com" target="_blank" rel="noopener"><code>prometheus.dough-ops.com</code></a></td><td>K8s <code>monitoring :9090</code></td><td>僅 Access（全功能 PromQL）</td><td><span class="tag tag-good">靜態 PV 保留</span></td></tr>
               <tr data-cat="obs"><td><a href="https://alertmanager.dough-ops.com" target="_blank" rel="noopener"><code>alertmanager.dough-ops.com</code></a></td><td>K8s <code>monitoring :9093</code></td><td>僅 Access（全功能含 Silence）</td><td><span class="tag tag-good">靜態 PV 保留</span></td></tr>
@@ -1262,7 +1264,7 @@
         </div>
 
         <h3 id="dev-ops-workflow" data-slide-stop>2.2 開發、CI/CD 與 GitOps 服務 <a class="anchor-link" href="#dev-ops-workflow">#</a></h3>
-        <p>這一類服務負責工程師每天從寫碼、打包映像檔、GitOps 部署應用程式，到透過 Pipeline 變更全環境主機的完整自動化流（見圖 1）：</p>
+        <p>這類服務串起日常開發與維運的自動化流程，包含寫程式、打包映像檔、GitOps 部署應用程式，以及透過 Pipeline 更新全環境主機（見圖 1）：</p>
 
         <div class="diagram-card" title="點擊放大開發與維運全架構圖">
           <svg viewBox="0 0 880 460" width="100%" role="img" aria-label="DoughOps 開發與維運全架構：上方為應用程式開發與 GitOps 流，從 GitHub 組織或自架 GitLab 打包映像檔至統一 GHCR（ghcr.io/doughops），再由 ArgoCD 同步至 Kubernetes 叢集並接上 Vault、NFS 與 Istio 共用入口；下方為平台與主機變更流，將 Ansible Repo 與 GitLab Central CD Repo／GitHub Actions 分離，統一派發至 Bastion 的 GitLab Runner 與 GitHub Runner，在容器內執行 Ansible 變更全環境 10 台主機。">
@@ -1389,7 +1391,7 @@
             <text x="759" y="408" text-anchor="middle" font-size="12" font-weight="650" fill="var(--good)">經 mgmt-net SSH 變更</text>
           </svg>
           <div class="diagram-caption">
-            <span>圖 1：DoughOps 開發與維運全架構。上方呈現應用程式從 GitHub／GitLab 到 GHCR 與 ArgoCD 的標準部署流；下方呈現分離式 Ansible／CD Repo 經 Bastion 雙 Runner 容器化執行的主機變更架構。</span>
+            <span>圖 1：DoughOps 開發與維運架構。上方是應用程式從 GitHub／GitLab 推往 GHCR 再由 ArgoCD 部署的流程；下方是分離式 Ansible／CD Repo 經由 Bastion 雙 Runner 容器化更新主機的架構。</span>
             <span class="diagram-zoom-hint">點擊放大</span>
           </div>
         </div>
@@ -1400,23 +1402,23 @@
               <h4 class="svc-item-name">GitHub 組織與統一 GHCR 映像檔倉庫</h4>
               <div class="svc-item-badges"><a class="tag tag-good" href="https://github.com/doughops" target="_blank" rel="noopener">github.com/doughops</a><span class="tag tag-neutral">ghcr.io/doughops</span></div>
             </div>
-            <p>所有團隊成員都可以在 <a href="https://github.com/doughops" target="_blank" rel="noopener"><code>github.com/doughops</code></a> 組織底下建立或上傳自己的專案 Repo，沿用標準 GitHub Actions workflow（以內建 <code>GITHUB_TOKEN</code> 開啟 <code>packages: write</code>）把容器映像檔集中打包推送到 <code>ghcr.io/doughops/&lt;app&gt;</code>，統一歸屬組織管理，不再需要分散推到各自的個人 DockerHub。</p>
-            <p class="svc-item-meta"><strong>能做什麼：</strong>建立團隊共用映像檔、讓 K8s 節點免設額外憑證直接下載公開 GHCR 映像檔，或測試私有 Registry 的 <code>imagePullSecrets</code>。</p>
+            <p>團隊成員都可以在 <a href="https://github.com/doughops" target="_blank" rel="noopener"><code>github.com/doughops</code></a> 組織下建立或上傳自己的專案 Repo，用標準 GitHub Actions（搭配內建 <code>GITHUB_TOKEN</code> 開啟 <code>packages: write</code>）把映像檔統一打包推到 <code>ghcr.io/doughops/&lt;app&gt;</code>，集中在組織名下管理，不用分散推到各自的個人 DockerHub。</p>
+            <p class="svc-item-meta"><strong>能做什麼：</strong>建立團隊共用映像檔、讓 K8s 節點免設額外憑證直接拉公開 GHCR 映像檔，或測試私有 Registry 的 <code>imagePullSecrets</code>。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">自架 GitLab CE 與分離式 Ansible／CD Repo</h4>
               <div class="svc-item-badges"><span class="tag tag-good">19.6.3 · Bastion Omnibus</span><a class="tag tag-neutral" href="https://gitlab.dough-ops.com" target="_blank" rel="noopener">gitlab.dough-ops.com</a></div>
             </div>
-            <p>跑在 Bastion 上、資料持久化於 <code>/userap/gitlab</code>（跨叢集重灌不遺失）。除了讓成員開專案寫 <code>.gitlab-ci.yml</code>，平台本身的維運刻意採「<strong>Ansible Repo</strong>（<code>DoughOps/terraform-k8s</code> 集中保存 Playbook、38 個 Roles 與 Inventory）＋ <strong>Central CD Repo</strong>（GitLab 上的 <code>doughops/k8s-central-cd</code> 專責手動觸發 Pipeline）」分離架構，執行當下才動態 clone 指定分支並選擇要跑的 Playbook 或叢集動作。</p>
-            <p class="svc-item-meta"><strong>權限與實作：</strong>全員登入自動成為 <code>doughops</code> group Owner（Admin 名單進站台後台），可直接開專案、寫 CI 或觸發 <code>k8s-central-cd</code>。</p>
+            <p>跑在 Bastion 上，資料存在 <code>/userap/gitlab</code>，跨叢集重灌也不會遺失。除了讓大家開專案寫 <code>.gitlab-ci.yml</code>，平台本身的維運分成兩個 Repo：<strong>Ansible Repo</strong>（<code>DoughOps/terraform-k8s</code>）集中放 Playbook、38 個 Roles 與 Inventory；<strong>Central CD Repo</strong>（GitLab 上的 <code>doughops/k8s-central-cd</code>）專責手動觸發 Pipeline，執行當下再動態 clone 指定分支，選擇要跑的 Playbook 或叢集動作。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong>全員登入後自動成為 <code>doughops</code> group Owner（Admin 名單另可進站台後台），可以直接開專案、寫 CI 或觸發 <code>k8s-central-cd</code>。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Bastion 雙 CI Runner（GitLab Runner ＋ GitHub Self-Hosted Runner）</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">gitlab-runner v19.6.2</span><span class="tag tag-neutral">github-runner v2.336.0</span></div>
             </div>
-            <p>Bastion 作為整個環境的唯一主機變更執行點，同時常駐兩座容器化 Runner：<code>gitlab-runner</code>（Docker Executor、並行度 20，掛載 <code>docker.sock</code> 與 <code>/root/.ssh</code>）以及 <code>github-runner</code>（由 GitHub App 自動簽 JWT 註冊進 <code>doughops-cd</code> Runner Group）。無論從 GitLab CD Repo 或 GitHub Actions（<code>run-playbook.yml</code>）觸發，實際的 Ansible 都跑在 Bastion 啟動的 <code>terraform-k8s-ansible-runner</code> Job Container 內，經 <code>mgmt-net</code> 對全部 10 台主機做變更。</p>
+            <p>全環境的主機變更都從 Bastion 發出，上面同時常駐兩座容器化 Runner：<code>gitlab-runner</code>（Docker Executor，並行度 20，掛載 <code>docker.sock</code> 與 <code>/root/.ssh</code>）和 <code>github-runner</code>（透過 GitHub App 自動簽 JWT，註冊進 <code>doughops-cd</code> Runner Group）。不管從 GitLab CD Repo 還是 GitHub Actions（<code>run-playbook.yml</code>）觸發，Ansible 都在 Bastion 啟動的 <code>terraform-k8s-ansible-runner</code> 容器裡執行，再經 <code>mgmt-net</code> 更新全部 10 台主機。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>實測 Docker-outside-of-Docker（DooD）、GitHub Actions <code>container:</code> 隔離防呆，以及統一管理 CI 執行環境映像檔。</p>
           </div>
           <div class="svc-item">
@@ -1424,13 +1426,21 @@
               <h4 class="svc-item-name">ArgoCD GitOps 持續部署引擎</h4>
               <div class="svc-item-badges"><span class="tag tag-good">Chart 10.3.0 · 全員 Admin</span><a class="tag tag-neutral" href="https://argocd.dough-ops.com" target="_blank" rel="noopener">argocd.dough-ops.com</a></div>
             </div>
-            <p>安裝在叢集內 <code>argocd</code> namespace，自帶 <code>in-cluster</code> target 與內建 Dex（1 年效期 Token）。<strong>自架 GitLab</strong> <code>doughops/*</code> 底下所有私有／內部 Repo 已預配 URL Prefix 憑證 <code>argocd-gitlab-repo-creds</code>，建完 Repo 就能直接同步（現成範例 <code>gitops-demo</code>）；<strong>GitHub</strong> 公開 Repo 同樣開箱即用（現成範例 <code>guestbook</code>），私有 GitHub Repo 則於 ArgoCD 補建 <code>repo-creds</code> Secret 即可支援。</p>
-            <p class="svc-item-meta"><strong>權限與實作：</strong>登入即 <code>role:admin</code>，可自由演練 Application 宣告、Auto-Sync、Prune、SelfHeal、Diff 與 Rollback。</p>
+            <p>裝在叢集的 <code>argocd</code> namespace，內建 <code>in-cluster</code> target 與 Dex（Token 效期 1 年）。自架 GitLab <code>doughops/*</code> 底下的私有或內部 Repo 都已預先建好 URL Prefix 憑證 <code>argocd-gitlab-repo-creds</code>，開完 Repo 就能直接同步（範例見 <code>gitops-demo</code>）；GitHub 公開 Repo 同樣開箱即用（範例見 <code>guestbook</code>），私有 Repo 則要在 ArgoCD 補建 <code>repo-creds</code> Secret。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong>登入就是 <code>role:admin</code>，可以自由演練 Application 宣告、Auto-Sync、Prune、SelfHeal、Diff 與 Rollback。</p>
+          </div>
+          <div class="svc-item">
+            <div class="svc-item-head">
+              <h4 class="svc-item-name">Coder 雲端開發環境（Workspace ＋ 網頁版 VS Code）</h4>
+              <div class="svc-item-badges"><span class="tag tag-good">v2.40.2 · Bastion Docker</span><a class="tag tag-neutral" href="https://coder.dough-ops.com" target="_blank" rel="noopener">coder.dough-ops.com</a></div>
+            </div>
+            <p>跑在 Bastion Docker（搭配 PostgreSQL 16，資料與使用者家目錄持久化於 <code>/userap/coder</code>），內建 <code>bastion-dev</code> Workspace 範本，開啟即帶有 <code>kubectl</code>、各節點 SSH 連線與瀏覽器版 VS Code（<code>code-server</code>）。為收斂帳號來源，已關閉 Coder 預設的 GitHub OAuth，只保留「用 Cloudflare 登入」（經 Keycloak 轉接 Cloudflare Access，登入不會幾分鐘就失效）與存於 <code>ansible-vault</code> 的備援管理員密碼（<code>coder_admin_password</code>）。裝了 <code>cloudflared</code> 也能用桌面版 VS Code 連進 Workspace，見 <a href="#local-access">5.3</a>。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong>首次以 Cloudflare 登入自動建帳後，<code>coder-owner-sync</code> timer 會於 1 分鐘內將帳號升為 Owner，即可直接建立或自訂 Workspace 範本。</p>
           </div>
         </div>
 
         <h3 id="svc-networking" data-slide-stop>2.3 網路、入口與服務網格 <a class="anchor-link" href="#svc-networking">#</a></h3>
-        <p>這一層決定封包怎麼從瀏覽器進到叢集，又怎麼在沒有 Overlay 封裝的情況下跨節點直達 Pod（第 4 章會再沿著單一請求由外而內追完整封包路徑）：</p>
+        <p>這一層管兩件事：封包怎麼從瀏覽器進到叢集，以及不包 Overlay 的情況下怎麼跨節點直達 Pod（第 4 章會沿著一條實際請求逐層追蹤）：</p>
 
         <div class="svc-list">
           <div class="svc-item">
@@ -1438,15 +1448,15 @@
               <h4 class="svc-item-name">Cilium eBPF CNI（原生路由、取代 kube-proxy 與網路防火牆）</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">Chart 1.19.6</span><span class="tag tag-neutral">cilium ns</span></div>
             </div>
-            <p>負責叢集內所有 Pod 網路與 Service 負載平衡的 eBPF 資料平面。我們刻意開啟 <code>routingMode: native</code>（不包 VXLAN Overlay，Pod IP 直接靠底層 BGP 路由）、<code>kubeProxyReplacement: true</code>（完全拔除傳統 <code>kube-proxy</code> 與 iptables 鏈）與 <code>bpf.masquerade: true</code>，同時支援 <code>CiliumNetworkPolicy</code> 與 <code>CiliumClusterwideNetworkPolicy</code> 做 L3/L4/L7 流量控管。</p>
-            <p class="svc-item-meta"><strong>能學什麼：</strong>撰寫 Cilium L3/L4/L7 網路策略控管 Pod 連線，並用 <code>cilium-dbg</code> 直接檢查 eBPF Service 轉發表與封包流。</p>
+            <p>負責叢集內所有 Pod 網路與 Service 負載平衡的 eBPF 資料平面。我們開啟了 <code>routingMode: native</code>（不包 VXLAN Overlay，Pod IP 直接走底層 BGP 路由）、<code>kubeProxyReplacement: true</code>（完全拿掉傳統 <code>kube-proxy</code> 與 iptables 鏈）以及 <code>bpf.masquerade: true</code>，同時支援用 <code>CiliumNetworkPolicy</code> 和 <code>CiliumClusterwideNetworkPolicy</code> 做 L3/L4/L7 流量控管。</p>
+            <p class="svc-item-meta"><strong>能學什麼：</strong>寫 Cilium L3/L4/L7 網路策略控管 Pod 連線，並用 <code>cilium-dbg</code> 直接檢查 eBPF Service 轉發表與封包流。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Istio Service Mesh（共用 Gateway、流量治理與 EnvoyFilter）</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">Chart 1.30.3</span><span class="tag tag-neutral">istio ns</span></div>
             </div>
-            <p>提供 <code>istiod</code> 控制平面、Namespace 層級 Sidecar 自動注入，以及全叢集共用的 <code>istio/k8s-gateway</code>（Service 為 <code>ClusterIP</code>）。開發者只要在自己的 Namespace 寫一份 <code>VirtualService</code> 指定 <code>&lt;app&gt;.dough-ops.com</code> 並引用共用 Gateway，就能免改 DNS 自動對外曝光；此外也提供 <code>DestinationRule</code>、金絲雀切流、mTLS 與客製 <code>EnvoyFilter</code>（例如透過 Lua 將 Cloudflare Access JWT 轉給 Dashboard）。</p>
+            <p>包含 <code>istiod</code> 控制平面、Namespace 層級的 Sidecar 自動注入，以及全叢集共用的 <code>istio/k8s-gateway</code>（Service 類型為 <code>ClusterIP</code>）。你在自己的 Namespace 寫一份 <code>VirtualService</code>，指定 <code>&lt;app&gt;.dough-ops.com</code> 並掛上共用 Gateway，不用改 DNS 就能對外開放服務。另外也可以用 <code>DestinationRule</code>、金絲雀切流、mTLS 和客製 <code>EnvoyFilter</code>（例如透過 Lua 把 Cloudflare Access JWT 轉送給 Dashboard）。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>實作金絲雀流量切分、熔斷重試、PeerAuthentication mTLS 與客製 Envoy Lua 過濾器。</p>
           </div>
           <div class="svc-item">
@@ -1454,7 +1464,7 @@
               <h4 class="svc-item-name">Cloudflare 雙獨立 Tunnel（零 Inbound Port 接入）</h4>
               <div class="svc-item-badges"><span class="tag tag-good">openstack-k8s ＋ bastion-ssh</span></div>
             </div>
-            <p>由環境內的 <code>cloudflared</code> 主動向外建立加密長連線，因此整個 OpenStack 私有雲環境不需要開放任何 Inbound Port。我們刻意拆成兩條獨立 Tunnel：<code>openstack-k8s</code>（跑在叢集 <code>cloudflare</code> ns 的 2× Pod，把 <code>*.dough-ops.com</code> 轉進 Istio）與 <code>bastion-ssh</code>（跑在 Bastion systemd，獨立服務 GitLab、Vault、Keycloak 與 Web SSH），確保重灌 K8s 叢集時外部生態系完全不受影響。</p>
+            <p>由環境裡的 <code>cloudflared</code> 主動向外建立加密長連線，整個 OpenStack 私有雲完全不用開任何 Inbound Port。我們拆成兩條獨立 Tunnel：<code>openstack-k8s</code>（跑在叢集 <code>cloudflare</code> ns 的 2 個 Pod，把 <code>*.dough-ops.com</code> 轉進 Istio）和 <code>bastion-ssh</code>（跑在 Bastion systemd，專責 GitLab、Vault、Keycloak 與 Web SSH），重灌 K8s 叢集時，Bastion 上的服務完全不受影響。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>實作零信任對外發布、Full (strict) Origin CA SNI 驗證與多通道故障隔離。</p>
           </div>
           <div class="svc-item">
@@ -1462,13 +1472,13 @@
               <h4 class="svc-item-name">機房底層引擎：CRI-O、FRR iBGP 與 tor HAProxy</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">CRI-O v1.34</span><span class="tag tag-neutral">AS 65000 · 全 10 台 VM</span></div>
             </div>
-            <p>所有 K8s 節點使用 <strong>CRI-O v1.34</strong> 作為容器執行環境；全 10 台 VM 執行 <strong>FRR</strong> 與 <code>tor</code> 建立 iBGP（AS 65000），自動交換每台節點的 <code>/24</code> Pod CIDR 路由；<code>tor</code> 同時扮演 iBGP Route Reflector 與 3 台 Master <code>kube-apiserver :6443</code> 前方的 <code>mode tcp</code> HAProxy。</p>
+            <p>所有 K8s 節點用 <strong>CRI-O v1.34</strong> 當容器執行環境。10 台 VM 全部跑 <strong>FRR</strong> 跟 <code>tor</code> 建立 iBGP（AS 65000），自動交換每台節點的 <code>/24</code> Pod CIDR 路由；<code>tor</code> 同時擔任 iBGP Route Reflector，也是 3 台 Master <code>kube-apiserver :6443</code> 前面的 <code>mode tcp</code> HAProxy。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>進 <code>tor</code> 用 <code>vtysh</code> 看真實 BGP 路由收斂，或停掉一台 Master 實測 HAProxy 故障轉移（stats <code>10.10.0.10:8404</code>）。</p>
           </div>
         </div>
 
         <h3 id="svc-storage-csi" data-slide-stop>2.4 儲存與持久化（CSI） <a class="anchor-link" href="#svc-storage-csi">#</a></h3>
-        <p>Pod 天生是短命的，容器一重啟檔案系統就清空。Kubernetes 本身不把各種儲存廠商的驅動寫死在核心裡，而是透過標準介面 <strong>CSI（Container Storage Interface）</strong>——當開發者送出一份 <code>PersistentVolumeClaim (PVC)</code> 時，由 CSI Driver 負責在後端建立儲存空間、掛進目標 Worker 節點，再綁定給 Pod 使用。</p>
+        <p>Pod 天生是短命的，容器一重啟，檔案系統就會清空。Kubernetes 不把各家儲存驅動寫死在核心裡，而是透過 <strong>CSI（Container Storage Interface）</strong>對接：你送出一份 <code>PersistentVolumeClaim (PVC)</code>，CSI Driver 就去後端開空間、掛進目標 Worker 節點，再交給 Pod 使用。</p>
 
         <div class="svc-list">
           <div class="svc-item">
@@ -1476,7 +1486,7 @@
               <h4 class="svc-item-name">CSI Driver NFS（K8s 儲存控制器與節點掛載器）</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">Chart 4.13.4</span><span class="tag tag-neutral">csi-driver-nfs ns</span></div>
             </div>
-            <p>裝在 <code>csi-driver-nfs</code> namespace，由兩個元件分工：<strong>Controller</strong> 監看叢集內的 PVC 建立／刪除事件，自動在遠端 NFS 伺服器建立對應子目錄；跑在每台節點上的 <strong><code>csi-nfs-node</code> DaemonSet</strong> 則呼叫系統的 <code>mount -t nfs</code>（各節點由 <code>roles/nfs_client</code> 預裝 <code>nfs-common</code>）把該目錄掛載進目標 Pod。因為底層是 NFS，天然支援 <strong>ReadWriteMany（RWX）</strong>，多台節點上的多個 Pod 能同時讀寫同一份資料。</p>
+            <p>裝在 <code>csi-driver-nfs</code> namespace，分兩個元件合作：<strong>Controller</strong> 監看叢集的 PVC 建立與刪除事件，自動在遠端 NFS 伺服器開對應子目錄；跑在每台節點上的 <strong><code>csi-nfs-node</code> DaemonSet</strong> 則執行 <code>mount -t nfs</code>（各節點已由 <code>roles/nfs_client</code> 預裝 <code>nfs-common</code>）把目錄掛給目標 Pod。底層是 NFS，天生支援 <strong>ReadWriteMany（RWX）</strong>，不同節點上的多個 Pod 可以同時讀寫同一份資料。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>實測 PVC 動態佈建、RWX 跨節點共享讀寫、不同 ReclaimPolicy 行為，以及 Static PV 手動綁定。</p>
           </div>
           <div class="svc-item">
@@ -1484,8 +1494,8 @@
               <h4 class="svc-item-name">Bastion NFS Server 與 Cilium TCP 2049 網路隔離</h4>
               <div class="svc-item-badges"><span class="tag tag-good">100GB nfs-data NVMe</span><span class="tag tag-neutral">10.10.0.11:2049</span></div>
             </div>
-            <p>儲存後端位於 Bastion 掛載的 100GB <code>nfs-data</code> NVMe 資料碟（設了 Terraform <code>prevent_destroy</code>），由 <code>roles/nfs_server</code> 透過 <code>nfs-kernel-server</code> 匯出 <code>/srv/nfs/k8s</code>。為了避免一般業務 Pod 繞過 CSI 直接連上 Bastion 讀寫別人的目錄，<code>roles/nfs_csi_driver</code> 同步部署了一條 <code>CiliumClusterwideNetworkPolicy</code>，只放行 <code>csi-nfs-node</code> 存取 Bastion 的 TCP 2049（這類全域策略必須加上 <code>enableDefaultDeny.egress: false</code>，以免符合條件的 Pod 全部切換為預設拒絕所有 Egress 而導致 DNS 中斷）。</p>
-            <p class="svc-item-meta"><strong>三種儲存用法：</strong>① <code>nfs-csi</code>（RWX，刪 PVC 同步清目錄，如 <code>docs-site</code>）；② <code>nfs-csi-retain</code>（RWX，刪 PVC 保留目錄，防誤刪）；③ <strong>固定目錄靜態 PV</strong>（<code>storageClassName: ""</code>＋指定 <code>volumeName</code>，唯一能撐過整套叢集重灌自動接回舊資料的做法，Grafana／Prometheus／Alertmanager 即採用此模式）。</p>
+            <p>後端空間在 Bastion 掛載的 100GB <code>nfs-data</code> NVMe 資料碟上（Terraform 設了 <code>prevent_destroy</code>），由 <code>roles/nfs_server</code> 透過 <code>nfs-kernel-server</code> 匯出 <code>/srv/nfs/k8s</code>。為了防止一般業務 Pod 繞過 CSI 直接連上 Bastion 讀寫別人的目錄，<code>roles/nfs_csi_driver</code> 同時佈了一條 <code>CiliumClusterwideNetworkPolicy</code>，只放行 <code>csi-nfs-node</code> 連到 Bastion 的 TCP 2049。這類全域策略必須加上 <code>enableDefaultDeny.egress: false</code>，否則符合條件的 Pod 會全部切進預設拒絕所有 Egress 的狀態，連 DNS 都會跟著斷線。</p>
+            <p class="svc-item-meta"><strong>三種儲存用法：</strong>① <code>nfs-csi</code>（RWX，刪 PVC 同步清目錄，像 <code>docs-site</code>）；② <code>nfs-csi-retain</code>（RWX，刪 PVC 保留目錄，防誤刪）；③ <strong>固定目錄靜態 PV</strong>（<code>storageClassName: ""</code> 加上指定 <code>volumeName</code>，唯一能撐過整套叢集重灌並自動接回舊資料的做法，Grafana、Prometheus 與 Alertmanager 都是用這個模式）。</p>
           </div>
         </div>
 
@@ -1544,7 +1554,7 @@
         </div>
 
         <h3 id="svc-security-id" data-slide-stop>2.5 憑證、機密與身分聯邦 <a class="anchor-link" href="#svc-security-id">#</a></h3>
-        <p>這組服務解決「TLS 憑證自動續約、密碼永遠不寫進 Git，以及一個 GitHub 帳號貫穿所有系統與自建服務」三大安全基礎問題：</p>
+        <p>這組服務處理三件事：TLS 憑證自動續約、密碼不進 Git，以及用一個 GitHub 帳號登入所有平台工具與自建服務：</p>
 
         <div class="svc-list">
           <div class="svc-item">
@@ -1552,7 +1562,7 @@
               <h4 class="svc-item-name">cert-manager ＋ Cloudflare Origin CA Issuer</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">cert-manager v1.21.0</span><span class="tag tag-neutral">origin-ca-issuer v0.14.4</span></div>
             </div>
-            <p>K8s 內的自動化憑證生命週期控制器（無網頁 UI），透過 <code>OriginIssuer</code> 與 <code>Certificate</code> CRD 運作。它拿 Terraform 產生的 API Token 自動向 Cloudflare 申請 15 年 ECC 萬用字元憑證並寫入 <code>istio/dough-ops-com-tls</code> Secret，到期前自動換證，讓 Cloudflare → Istio 全程跑 Full (strict) TLS、零人工介入。</p>
+            <p>K8s 內的憑證自動化控制器（沒有網頁介面），靠 <code>OriginIssuer</code> 與 <code>Certificate</code> CRD 運作。它拿 Terraform 產生的 API Token，自動向 Cloudflare 申請 15 年 ECC 萬用字元憑證並寫入 <code>istio/dough-ops-com-tls</code> Secret，到期前會自己續約。Cloudflare 到 Istio 全程走 Full (strict) TLS，平常不用人工介入。</p>
             <p class="svc-item-meta"><strong>能學什麼：</strong>檢查 <code>CertificateRequest</code> 狀態、手動觸發憑證重簽，或練習串接 SelfSigned / Vault PKI 等自訂 Issuer。</p>
           </div>
           <div class="svc-item">
@@ -1560,24 +1570,24 @@
               <h4 class="svc-item-name">HashiCorp Vault ＋ Vault Secrets Operator（VSO）</h4>
               <div class="svc-item-badges"><span class="tag tag-good">VSO 1.5.0 · 全員 Admin</span><a class="tag tag-neutral" href="https://vault.dough-ops.com" target="_blank" rel="noopener">vault.dough-ops.com</a></div>
             </div>
-            <p><strong>Vault</strong> 跑在 Bastion（資料留 <code>/userap/vault</code>，重灌後自動 Unseal）集中保管機密；叢集內裝的 <strong>VSO</strong> 則是 K8s Operator，任何 Namespace 只要寫一份 <code>VaultStaticSecret</code>（預配共用 <code>k8s-shared</code> Kubernetes Auth Role，免逐一申請權限），VSO 就會自動把 Vault KV v2 同步成原生 K8s <code>Secret</code> 並定時更新，密碼永遠不進 Git。</p>
-            <p class="svc-item-meta"><strong>權限與實作：</strong><a href="https://vault.dough-ops.com" target="_blank" rel="noopener"><code>vault.dough-ops.com</code></a> 登入即全權限 <code>oidc-admin</code>，可親手練習建 KV 引擎、ACL Policy 與 VSO 自動同步。</p>
+            <p><strong>Vault</strong> 跑在 Bastion（資料留在 <code>/userap/vault</code>，重灌後會自動 Unseal）集中保管機密；叢集裡的 <strong>VSO</strong> 是對應的 K8s Operator。任何 Namespace 只要寫一份 <code>VaultStaticSecret</code>（已先建好共用的 <code>k8s-shared</code> Kubernetes Auth Role，不用逐一申請權限），VSO 就會把 Vault KV v2 同步成原生 K8s <code>Secret</code> 並定時更新，密碼永遠不進 Git。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong><a href="https://vault.dough-ops.com" target="_blank" rel="noopener"><code>vault.dough-ops.com</code></a> 登入就是全權限 <code>oidc-admin</code>，可以直接練習建 KV 引擎、ACL Policy 與 VSO 自動同步。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Keycloak ＋ Dex OIDC Broker（含 3 個現成 SSO 範例）</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">Keycloak 26.5.2</span><span class="tag tag-neutral">Dex 0.24.1</span></div>
             </div>
-            <p><strong>Keycloak</strong>（Bastion Docker＋PG16）是獨立於 K8s 的企業級 IdP（<code>doughops</code> realm）；<strong>Dex</strong> 則是跑在叢集內無狀態的 OIDC 仲介代理，上游接 Keycloak、下游供叢集工具集中註冊。團隊自己寫服務想接 SSO，不必動 Cloudflare 設定，直接參考現成 3 個範例（<a href="https://whoami.dough-ops.com" target="_blank" rel="noopener"><code>whoami</code></a>、<a href="https://oauth2-keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>oauth2-keycloak-demo</code></a>、<a href="https://keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>keycloak-demo</code></a>）就能上線。</p>
-            <p class="svc-item-meta"><strong>入口與實驗：</strong><a href="https://keycloak.dough-ops.com" target="_blank" rel="noopener"><code>keycloak.dough-ops.com</code></a> 與 <a href="https://dex.dough-ops.com" target="_blank" rel="noopener"><code>dex.dough-ops.com</code></a>，可自由建立 OIDC Client、Mapper 並比對三種接法。</p>
+            <p><strong>Keycloak</strong>（Bastion Docker 搭配 PG16）是獨立在 K8s 之外的企業級 IdP（<code>doughops</code> realm）；<strong>Dex</strong> 則是跑在叢集裡的無狀態 OIDC 仲介代理，上游接 Keycloak，下游讓叢集工具集中註冊。團隊自己寫的服務想接 SSO，不用動 Cloudflare 設定，直接照現成的 3 個範例（<a href="https://whoami.dough-ops.com" target="_blank" rel="noopener"><code>whoami</code></a>、<a href="https://oauth2-keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>oauth2-keycloak-demo</code></a>、<a href="https://keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>keycloak-demo</code></a>）改就能上線。</p>
+            <p class="svc-item-meta"><strong>入口與實驗：</strong><a href="https://keycloak.dough-ops.com/admin/doughops/console/" target="_blank" rel="noopener"><code>keycloak.dough-ops.com</code></a> 與 <a href="https://dex.dough-ops.com" target="_blank" rel="noopener"><code>dex.dough-ops.com</code></a>，可以自由建 OIDC Client、Mapper，並比較三種接法的差別。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">kube-apiserver OIDC 認證與 RBAC</h4>
               <div class="svc-item-badges"><span class="tag tag-good">oidc_auth · oidc_rbac</span><span class="tag tag-neutral">3 台 Master</span></div>
             </div>
-            <p>透過 <code>serial: 1</code> 逐台調整三台 Master 的 <code>kube-apiserver</code> 啟動參數，讓控制平面直接驗證 Cloudflare Access JWT（以 <code>email</code> 作為使用者身分）；再由 <code>roles/oidc_rbac</code> 區分預設 <code>view</code>＋有限寫入（刻意排除 Secret）與 <code>oidc_admin_emails</code> 名單內的完整 <code>cluster-admin</code>。</p>
-            <p class="svc-item-meta"><strong>能學什麼：</strong>實作 ClusterRole／RoleBinding 權限分層，理解 K8s 如何以 OIDC 取代靜態憑證管理人員存取。</p>
+            <p>用 <code>serial: 1</code> 逐台修改三台 Master 的 <code>kube-apiserver</code> 啟動參數，讓控制平面直接驗證 Cloudflare Access JWT（拿 <code>email</code> 當使用者身分）。權限再交給 <code>roles/oidc_rbac</code> 分層：預設給 <code>view</code> 加有限寫入（排除 Secret），<code>oidc_admin_emails</code> 名單內的人則拿完整 <code>cluster-admin</code>。</p>
+            <p class="svc-item-meta"><strong>能學什麼：</strong>實作 ClusterRole／RoleBinding 權限分層，看懂 K8s 怎麼用 OIDC 取代靜態憑證來管人員存取。</p>
           </div>
         </div>
 
@@ -1651,7 +1661,7 @@
         </div>
 
         <h3 id="svc-observability" data-slide-stop>2.6 監控、可觀測性與維運工具 <a class="anchor-link" href="#svc-observability">#</a></h3>
-        <p>監控在 Kubernetes 裡不只是「開幾個網頁看圖表」——核心是由 <strong>Prometheus Operator</strong> 提供宣告式 CRD 讓每個服務自動接上指標採集與告警，再搭配 eBPF 流量透視與日常操作工具組成完整可觀測性：</p>
+        <p>在 Kubernetes 裡做監控，核心不是開幾個網頁看圖表，而是靠 <strong>Prometheus Operator</strong> 的宣告式 CRD 讓每個服務自動接上指標採集與告警，再配上 eBPF 流量透視與日常維運工具：</p>
 
         <div class="svc-list">
           <div class="svc-item">
@@ -1659,32 +1669,32 @@
               <h4 class="svc-item-name">Prometheus Operator（K8s 宣告式監控控制器）</h4>
               <div class="svc-item-badges"><span class="tag tag-good">kube-prometheus-stack 87.19.2</span><span class="tag tag-neutral">monitoring ns</span></div>
             </div>
-            <p>這套監控堆疊真正的 K8s 核心引擎，在叢集內註冊了 <strong><code>ServiceMonitor</code></strong>、<strong><code>PodMonitor</code></strong>、<strong><code>PrometheusRule</code></strong> 與 <strong><code>AlertmanagerConfig</code></strong> 四種 CRD。你部署自己的服務後，只要補上一份 <code>ServiceMonitor</code> YAML，Operator 就會自動更新 Prometheus 抓你的 <code>/metrics</code>；寫一份 <code>PrometheusRule</code> 就能定義自訂告警條件，完全不必手動編輯 <code>prometheus.yml</code>。</p>
-            <p class="svc-item-meta"><strong>能學什麼：</strong>幫自建 App 暴露 Prometheus metrics，親手寫 <code>ServiceMonitor</code> 與 <code>PrometheusRule</code> 驗證從採集到告警的完整流程。</p>
+            <p>整套監控堆疊的核心控制器，在叢集裡註冊了 <strong><code>ServiceMonitor</code></strong>、<strong><code>PodMonitor</code></strong>、<strong><code>PrometheusRule</code></strong> 與 <strong><code>AlertmanagerConfig</code></strong> 四種 CRD。部署自己的服務後，補一份 <code>ServiceMonitor</code> YAML，Operator 就會自動讓 Prometheus 去抓你的 <code>/metrics</code>；寫一份 <code>PrometheusRule</code> 就能加自訂告警，完全不用手動改 <code>prometheus.yml</code>。</p>
+            <p class="svc-item-meta"><strong>能學什麼：</strong>幫自建 App 暴露 Prometheus metrics，親手寫 <code>ServiceMonitor</code> 與 <code>PrometheusRule</code>，跑完一次從採集到告警的流程。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">內建採集器、Prometheus、Alertmanager 與 Grafana</h4>
               <div class="svc-item-badges"><span class="tag tag-good">靜態 PV 跨重建保留</span><a class="tag tag-neutral" href="https://grafana.dough-ops.com" target="_blank" rel="noopener">grafana</a><a class="tag tag-neutral" href="https://prometheus.dough-ops.com" target="_blank" rel="noopener">prometheus</a><a class="tag tag-neutral" href="https://alertmanager.dough-ops.com" target="_blank" rel="noopener">alertmanager</a></div>
             </div>
-            <p>內建 <strong><code>node-exporter</code></strong>（DaemonSet 採集每台 VM 的 CPU、記憶體、磁碟與網卡）與 <strong><code>kube-state-metrics</code></strong>（監看 Deployment、Pod、PVC 狀態）開箱即自動運作；資料寫入 <strong>Prometheus</strong> TSDB、由 <strong>Alertmanager</strong> 負責分組與靜音，並透過 <strong>Grafana</strong> 視覺化呈現。三者資料皆綁固定目錄靜態 PV，叢集重灌也不丟失歷史指標與自建儀表板。</p>
-            <p class="svc-item-meta"><strong>權限與實作：</strong>Prometheus 與 Alertmanager 過 Access 即全功能；Grafana 登入即為 <code>GrafanaAdmin</code>，可自由建儀表板與 Datasource。</p>
+            <p>內建的 <strong><code>node-exporter</code></strong>（DaemonSet，採集每台 VM 的 CPU、記憶體、磁碟與網卡指標）和 <strong><code>kube-state-metrics</code></strong>（監看 Deployment、Pod、PVC 狀態）開箱就會自動運作。資料寫進 <strong>Prometheus</strong> TSDB，由 <strong>Alertmanager</strong> 負責分組與靜音，再由 <strong>Grafana</strong> 呈現儀表板。三者的資料都綁固定目錄的靜態 PV，叢集重灌也不會丟失歷史指標或自建儀表板。</p>
+            <p class="svc-item-meta"><strong>權限與實作：</strong>Prometheus 與 Alertmanager 過 Access 就全功能開放；Grafana 登入就是 <code>GrafanaAdmin</code>，可以自由建儀表板和 Datasource。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Cilium Hubble Relay &amp; UI（eBPF 即時封包透視）</h4>
               <div class="svc-item-badges"><span class="tag tag-good">cilium ns · 全功能開放</span><a class="tag tag-neutral" href="https://hubble.dough-ops.com" target="_blank" rel="noopener">hubble.dough-ops.com</a></div>
             </div>
-            <p><code>hubble-relay</code> 即時聚合每台節點 Cilium eBPF 程式回報的流量事件，UI 直接畫出 Namespace 內各服務之間的 L3/L4/L7 呼叫拓樸，並精確顯示每個被丟棄的封包是撞到哪一條 NetworkPolicy 或哪個 eBPF 階段，排錯效率遠高於逐台進節點抓 <code>tcpdump</code>。</p>
-            <p class="svc-item-meta"><strong>能學什麼：</strong>一邊套用 CiliumNetworkPolicy、一邊開 <a href="https://hubble.dough-ops.com" target="_blank" rel="noopener"><code>hubble.dough-ops.com</code></a> 觀察即時放行與 Drop 事件。</p>
+            <p><code>hubble-relay</code> 會即時彙整每台節點 Cilium eBPF 回報的流量事件，UI 直接畫出 Namespace 內各服務的 L3/L4/L7 呼叫拓樸，連哪個封包被丟、撞到哪條 NetworkPolicy 或哪個 eBPF 階段都看得到，比一台台進節點抓 <code>tcpdump</code> 快得多。</p>
+            <p class="svc-item-meta"><strong>能學什麼：</strong>一邊套用 CiliumNetworkPolicy、一邊開 <a href="https://hubble.dough-ops.com" target="_blank" rel="noopener"><code>hubble.dough-ops.com</code></a> 看即時放行和 Drop 事件。</p>
           </div>
           <div class="svc-item">
             <div class="svc-item-head">
               <h4 class="svc-item-name">Kubernetes Dashboard、Web SSH、Bastion CLI 與文件站</h4>
               <div class="svc-item-badges"><span class="tag tag-neutral">Dashboard 7.14.0</span><span class="tag tag-neutral">k9s v0.51.0</span><span class="tag tag-neutral">sync-docs.yml</span></div>
             </div>
-            <p>提供 <strong>Kubernetes Dashboard</strong>（由 Istio Lua EnvoyFilter 透傳 JWT 給 apiserver 授權）、瀏覽器 <strong>Web SSH</strong>（<a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a>）與 Bastion 預裝的 <code>k9s</code>／<code>kubectl</code>（<code>k</code> alias＋自動補全）／<code>helm</code>；另有叢集內網文件站（<a href="https://docs.dough-ops.com" target="_blank" rel="noopener"><code>docs</code></a>）、測試與成果展示頁（<a href="https://test.dough-ops.com" target="_blank" rel="noopener"><code>test</code></a>／<a href="https://showcase.dough-ops.com" target="_blank" rel="noopener"><code>showcase</code></a>），以及推 <code>main</code> 自動同步發布至公開 GitHub Pages 的 <code>sync-docs.yml</code>。</p>
-            <p class="svc-item-meta"><strong>權限與入口：</strong><code>make ssh</code> 或 <a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a> 直入 Bastion 以 <code>k9s</code> 操作全叢集，另可透過 <a href="https://dashboard.dough-ops.com" target="_blank" rel="noopener"><code>dashboard.dough-ops.com</code></a> 圖形化檢視。</p>
+            <p>包含 <strong>Kubernetes Dashboard</strong>（由 Istio Lua EnvoyFilter 把 JWT 轉送給 apiserver 授權）、瀏覽器 <strong>Web SSH</strong>（<a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a>），以及 Bastion 上預裝的 <code>k9s</code>、<code>kubectl</code>（設好 <code>k</code> alias 與自動補全）和 <code>helm</code>。另外還有叢集內網文件站（<a href="https://docs.dough-ops.com" target="_blank" rel="noopener"><code>docs</code></a>）、測試與成果展示頁（<a href="https://test.dough-ops.com" target="_blank" rel="noopener"><code>test</code></a>／<a href="https://showcase.dough-ops.com" target="_blank" rel="noopener"><code>showcase</code></a>），以及推上 <code>main</code> 就自動同步到公開 GitHub Pages 的 <code>sync-docs.yml</code>。</p>
+            <p class="svc-item-meta"><strong>權限與入口：</strong>用 <code>make ssh</code> 或 <a href="https://ssh.dough-ops.com" target="_blank" rel="noopener"><code>ssh.dough-ops.com</code></a> 進 Bastion 就能開 <code>k9s</code> 管整個叢集，也可以從 <a href="https://dashboard.dough-ops.com" target="_blank" rel="noopener"><code>dashboard.dough-ops.com</code></a> 用圖形介面看。</p>
           </div>
         </div>
 
@@ -1755,7 +1765,7 @@
             <text x="789" y="183" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">靜態 PV 保留</text>
           </svg>
           <div class="diagram-caption">
-            <span>圖 4：Prometheus Operator 宣告式監控架構。自建服務只要掛上 <code>ServiceMonitor</code> 與 <code>PrometheusRule</code> 即可自動納入監控與告警。</span>
+            <span>圖 4：Prometheus Operator 宣告式監控流程。自建服務補上 <code>ServiceMonitor</code> 與 <code>PrometheusRule</code>，就會自動納入指標採集與告警。</span>
             <span class="diagram-zoom-hint">點擊放大</span>
           </div>
         </div>
@@ -1768,10 +1778,10 @@
             <span class="chapter-pill">03</span>
             <span class="phase-tag">架構全貌 · 三大區塊、K8s 外部生態系與重建邊界</span>
           </div>
-          <h2>這麼多服務怎麼擺在 10 台 VM 上？架構全貌與設計哲學 <a class="anchor-link" href="#architecture-overview">#</a></h2>
+          <h2>10 台 VM 怎麼分工？架構全貌與資料留存邊界 <a class="anchor-link" href="#architecture-overview">#</a></h2>
         </div>
 
-        <p>盤點完平台上涵蓋底層引擎、K8s Operators 與網頁介面的 23 項核心服務之後，接下來看它們在實體拓樸上怎麼分工。整座平台有意識地切分成幾個職責清楚的區塊：最外層由 <strong>Cloudflare 各項產品</strong>負責 DNS、零開 Port 接入與身分驗證；內部則分成<strong>隨時可打掉重練的 Kubernetes 叢集</strong>，以及跑在 Bastion 上、專門承載跨重建核心狀態的 <strong>K8s 外部生態系（External Ecosystem）</strong>；兩者底下共同接上扮演機房頂端交換器的 <strong><code>tor</code> 基礎建設</strong>。</p>
+        <p>這 23 項核心服務，在實體拓樸上分成四個區塊。最外層靠 <strong>Cloudflare</strong> 處理 DNS、零 Inbound Port 外連通道與身分驗證；內部拆成兩半——左邊是隨時能打掉重練的 <strong>Kubernetes 叢集</strong>，右邊是跑在 Bastion 上、保留跨重建狀態的 <strong>K8s 外部生態系（External Ecosystem）</strong>；兩邊底下再一起接上充當機房頂端交換器的 <strong><code>tor</code></strong>。</p>
 
         <div class="diagram-card" title="點擊放大全平台架構圖">
           <svg viewBox="0 0 880 546" width="100%" role="img" aria-label="DoughOps 全平台架構圖：開發者經由 Cloudflare 的三個獨立產品（DNS 與 TLS、Zero Trust Access、Cloudflare Tunnel）進入平台；內部左半部為 Kubernetes 叢集，右半部為跑在 Bastion 上的 K8s 外部生態系；兩者下方共同接上機房基礎建設 tor，最底層為 OpenStack 純 IaaS。">
@@ -1884,13 +1894,13 @@
             <text x="430" y="525" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">k8s-net 10.10.0.0/24（資料平面，關 Port Security）｜ mgmt-net 192.168.200.0/24（管理 SSH / SNAT）</text>
           </svg>
           <div class="diagram-caption">
-            <span>圖 5：DoughOps 全平台基礎設施架構。上方為 Cloudflare 三項獨立產品，中層分拆 K8s 運算層與 Bastion 外部生態系，下方共同接上機房基礎建設 <code>tor</code>。</span>
+            <span>圖 5：DoughOps 基礎設施架構。最上層是 Cloudflare 三項產品，中間分成 K8s 運算層與 Bastion 外部生態系，底下共同接上 <code>tor</code>。</span>
             <span class="diagram-zoom-hint">點擊放大</span>
           </div>
         </div>
 
         <h3 id="vm-topology-evolution" data-slide-stop>3.1 10 台 VM 角色分工與雙網卡隔離 <a class="anchor-link" href="#vm-topology-evolution">#</a></h3>
-        <p>整座環境的 10 台 VM（統一為 Ubuntu 24.04）依主機名稱前綴分工，並全部接上兩張獨立網路——<code>k8s-net</code>（<code>10.10.0.0/24</code>）專跑資料平面、<code>mgmt-net</code>（<code>192.168.200.0/24</code>）專跑管理 SSH、apt 與下載映像檔，改壞資料面也不會斷自己連線：</p>
+        <p>這 10 台 VM 全部跑 Ubuntu 24.04，靠主機名稱前綴分工，而且每台都接兩張獨立網路：<code>k8s-net</code>（<code>10.10.0.0/24</code>）跑資料平面，<code>mgmt-net</code>（<code>192.168.200.0/24</code>）跑管理 SSH、apt 和拉映像檔。兩張分開後，就算改壞資料面，SSH 也不會跟著斷線：</p>
 
         <div class="table-wrap">
           <table>
@@ -1899,10 +1909,10 @@
             </thead>
             <tbody>
               <tr><td><code>tor</code></td><td>1 台</td><td><code>10.10.0.10</code></td><td><strong>機房基礎建設</strong>：iBGP Route Reflector、<code>apiserver</code> HAProxy（<code>:6443</code> / stats <code>:8404</code>）</td></tr>
-              <tr><td><code>bastion</code></td><td>1 台</td><td><code>10.10.0.11</code></td><td><strong>K8s 外部生態系</strong>：唯一 SSH 入口（綁 Floating IP）；跑 GitLab、Vault、Keycloak、NFS、兩座 Runner 與 <code>ansible-runner</code></td></tr>
+              <tr><td><code>bastion</code></td><td>1 台</td><td><code>10.10.0.11</code></td><td><strong>K8s 外部生態系</strong>：唯一 SSH 入口（綁 Floating IP）；跑 GitLab、Vault、Keycloak、Coder、NFS、兩座 Runner 與 <code>ansible-runner</code></td></tr>
               <tr><td><code>ms-0001..0003</code></td><td>3 台</td><td><code>10.10.0.20–22</code></td><td><strong>K8s Control Plane</strong>：3 節點 HA etcd 與 apiserver</td></tr>
               <tr><td><code>l4-0001..0002</code></td><td>2 台</td><td><code>10.10.0.30–31</code></td><td><strong>K8s Worker</strong>：帶 <code>l4lb</code> 標籤，預留給封存的 DSR 練習題</td></tr>
-              <tr><td><code>ap-0001..0003</code></td><td>3 台</td><td><code>10.10.0.40–42</code></td><td><strong>K8s Worker</strong>：承載主要服務與監控工作負載</td></tr>
+              <tr><td><code>ap-0001..0003</code></td><td>3 台</td><td><code>10.10.0.40–42</code></td><td><strong>K8s Worker</strong>：主要跑應用程式與監控元件</td></tr>
             </tbody>
           </table>
         </div>
@@ -1913,11 +1923,11 @@
             <span class="badge">10 台 VM · 參考表</span>
           </summary>
           <div class="deep-dive-body">
-            <p>所有節點皆宣告在 <code>openstack/terraform.tfvars</code>；Ansible Inventory 由 <code>ansible/inventory/generate_inventory.py</code> 依主機名稱前綴自動分群。核心變數定義於 <code>ansible/inventory/group_vars/all/main.yml</code>：<code>bgp_asn: 65000</code>、<code>cluster_pod_cidr: "172.16.0.0/16"</code>（<code>cluster_pod_cidr_node_mask: 24</code>）、<code>service_cidr: "172.18.0.0/16"</code>、<code>apiserver_hostname: k8s-api.internal</code>、<code>istio_namespace: istio</code>、<code>nfs_export_path: /srv/nfs/k8s</code>、<code>vault_kv_mount: secret</code>。</p>
+            <p>所有節點都宣告在 <code>openstack/terraform.tfvars</code>；Ansible Inventory 由 <code>ansible/inventory/generate_inventory.py</code> 依主機名稱前綴自動分群。核心變數定義在 <code>ansible/inventory/group_vars/all/main.yml</code>：<code>bgp_asn: 65000</code>、<code>cluster_pod_cidr: "172.16.0.0/16"</code>（<code>cluster_pod_cidr_node_mask: 24</code>）、<code>service_cidr: "172.18.0.0/16"</code>、<code>apiserver_hostname: k8s-api.internal</code>、<code>istio_namespace: istio</code>、<code>nfs_export_path: /srv/nfs/k8s</code>、<code>vault_kv_mount: secret</code>。</p>
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>VM 名稱</th><th>k8s-net (fabric_ip)</th><th>mgmt-net (ansible_host)</th><th>Flavor</th><th>bgp_role</th><th>磁碟配置</th></tr>
+                  <tr><th>VM 名稱</th><th>k8s-net (fabric_ip)</th><th>mgmt-net (ansible_host)</th><th>Flavor</th><th>bgp_role</th><th>磁碟規劃</th></tr>
                 </thead>
                 <tbody>
                   <tr><td><code>tor</code></td><td><code>10.10.0.10</code></td><td><code>192.168.200.10</code></td><td><code>d2.small</code></td><td><code>tor</code></td><td>標準開機碟（無額外資料碟）</td></tr>
@@ -1937,8 +1947,8 @@
           </div>
         </details>
 
-        <h3 id="persistence-boundary" data-slide-stop>3.2 為什麼把 GitLab、Vault、Keycloak 放在 K8s 外部生態系？重建時資料的三種命運 <a class="anchor-link" href="#persistence-boundary">#</a></h3>
-        <p>這座平台最大的設計原則是「<strong>K8s 叢集本身可以放心打掉重練，但團隊的程式碼、機密、帳號與監控資料不能跟著消失</strong>」。因此我們把 GitLab、Vault、Keycloak 與 NFS 歸在 K8s 外部生態系（Bastion 加上兩顆 <code>prevent_destroy</code> NVMe 資料碟）。執行整套重建（<code>make teardown</code> → <code>make build</code>）時，所有資料只會落入下面三種命運之一：</p>
+        <h3 id="persistence-boundary" data-slide-stop>3.2 為什麼把 GitLab、Vault、Keycloak 放在 K8s 之外？重建時資料的三種命運 <a class="anchor-link" href="#persistence-boundary">#</a></h3>
+        <p>這套平台最核心的原則是「<strong>K8s 叢集可以放心打掉重練，但團隊的程式碼、機密、帳號與監控資料不能跟著消失</strong>」。所以我們把 GitLab、Vault、Keycloak、Coder 和 NFS 獨立放在 K8s 外部生態系（Bastion 掛兩顆 <code>prevent_destroy</code> NVMe 資料碟）。執行整套重建（<code>make teardown</code> → <code>make build</code>）時，平台裡的資料會分成下面三種命運：</p>
 
         <div class="diagram-card" title="點擊放大重建時資料的三種命運圖">
           <svg viewBox="0 0 880 340" width="100%" role="img" aria-label="執行 make teardown 與 make build 時資料的三種命運：第一欄會直接消失（VM 開機碟、etcd 手動物件、動態 PVC）；第二欄由程式碼重新長出來（10 台 VM、K8s 叢集、38 Roles、宣告式 ArgoCD App 與 Runners）；第三欄原封不動保留並自動接回（Bastion 雙 100GB NVMe 上的 Vault/Keycloak/GitLab/監控靜態 PV、S3 State 與 Git）。">
@@ -2002,16 +2012,16 @@
             <text x="440" y="313" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink-secondary)">保碟流程：teardown 先 state rm 記下 NVMe ID → 拆 VM → build 自動 terraform import 掛回</text>
           </svg>
           <div class="diagram-caption">
-            <span>圖 6：整套重建時資料的三種命運對照。只要放進 Git、S3 State 或 Bastion 雙 NVMe 資料碟，就能安全撐過重灌。</span>
+            <span>圖 6：整套重建時資料的三種命運對照。只要放進 Git、S3 State 或 Bastion 雙 NVMe 資料碟，重灌時就會留著。</span>
             <span class="diagram-zoom-hint">點擊放大</span>
           </div>
         </div>
 
         <div class="callout pitfall">
-          <div class="callout-title">兩個關鍵的持久化設計細節（靜態 PV ＋ Bastion Docker 設定）</div>
+          <div class="callout-title">兩個持久化與網路設定細節（靜態 PV 與 Bastion Docker）</div>
           <ul>
-            <li><strong>為什麼監控不用 <code>nfs-csi-retain</code> 而改用靜態 PV？</strong><code>reclaimPolicy: Retain</code> 只防「叢集活著時誤刪 PVC」；一旦整套重建清空 etcd，動態佈建會開出新的隨機子目錄把舊資料變孤兒。因此 <code>roles/kube_prometheus_stack</code> 改用三顆 <code>storageClassName: ""</code>＋指定 <code>volumeName</code> 的 RWX 靜態 PV，掛回固定 NFS 目錄（同時避開 Grafana RollingUpdate 撞 RWO 鎖）。</li>
-            <li><strong>Bastion Docker 必配的三條設定</strong>：<code>bastion-init.sh.tftpl</code> 在裝 <code>docker-ce</code> 前會先寫好 <code>/etc/docker/daemon.json</code>——① 設 <code>mtu: 1442</code> 對齊底層網路；② 加 <code>default-network-opts</code> 防 GitHub Actions 動態 Bridge 退回 1500；③ 設 <code>default-address-pools: 10.99.0.0/16</code>，避免 Docker 的 <code>keycloak-net</code> 搶到 <code>172.18.0.0/16</code> 撞毀 K8s <code>service_cidr</code> 路由。</li>
+            <li><strong>為什麼監控不用 <code>nfs-csi-retain</code>，而改用靜態 PV？</strong><code>reclaimPolicy: Retain</code> 只防得了「叢集活著時誤刪 PVC」；一旦整套重建清空 etcd，動態佈建會開出新的隨機子目錄，舊資料就成了接不回去的孤兒。所以 <code>roles/kube_prometheus_stack</code> 改用三顆 <code>storageClassName: ""</code> 加上指定 <code>volumeName</code> 的 RWX 靜態 PV，重灌後照樣掛回固定 NFS 目錄（也順便避開 Grafana RollingUpdate 撞到 RWO 鎖）。</li>
+            <li><strong>Bastion Docker 的三條必要參數</strong>：<code>bastion-init.sh.tftpl</code> 在裝 <code>docker-ce</code> 前會先寫好 <code>/etc/docker/daemon.json</code>——① 設 <code>mtu: 1442</code> 對齊底層網路；② 加 <code>default-network-opts</code>，防止 GitHub Actions 動態建的 Bridge 退回 1500；③ 設 <code>default-address-pools: 10.99.0.0/16</code>，避免 Docker 的 <code>keycloak-net</code> 搶走 <code>172.18.0.0/16</code>，把 K8s <code>service_cidr</code> 路由撞壞。</li>
           </ul>
         </div>
       </section>
@@ -2023,14 +2033,26 @@
             <span class="chapter-pill">04</span>
             <span class="phase-tag">讓架構動起來 · 排錯與修改設定必懂的請求動線</span>
           </div>
-          <h2>靜態架構怎麼真的跑起來？追蹤一條請求看懂每一層的驗證與路由 <a class="anchor-link" href="#request-deep-dive">#</a></h2>
+          <h2>一條請求怎麼走？沿著真實流量看驗證與底層路由 <a class="anchor-link" href="#request-deep-dive">#</a></h2>
         </div>
 
-        <p>第 3 章的架構圖只告訴你「每個元件擺在哪裡」，但它還不足以幫你<strong>排錯</strong>或<strong>安全修改設定</strong>。當某個服務突然噴 503、登入鬼打牆、Pod 連不上資料庫，或是你想自己開一條新的存取規則時，你必須知道封包與身分到底依序經過哪些關卡、每一層負責什麼判斷。</p>
-        <p>因此這一章用一條真實流量（以開啟 <a href="https://grafana.dough-ops.com" target="_blank" rel="noopener"><code>https://grafana.dough-ops.com</code></a> 為例）把第 3 章的靜態方塊串起來跑一遍：從 Cloudflare 邊緣入口、統一身分驗證、Istio Gateway，一路到底層的 <code>tor</code> iBGP 與 Cilium eBPF。讀完這條動線，之後遇到異常或要調整任何一層設定，你都能馬上定位該往哪裡查、哪裡改。</p>
+        <p>第 3 章看的是元件怎麼擺，但真碰到服務噴 503、登入鬼打牆、Pod 連不上資料庫，或想自己加一條存取規則時，光看靜態方塊還不夠。你得知道封包和登入身分一路經過哪些關卡，每一層各自在做什麼判斷。</p>
+        <p>這一章就以打開 <a href="https://grafana.dough-ops.com" target="_blank" rel="noopener"><code>https://grafana.dough-ops.com</code></a> 為例，沿著實際流量從頭走一遍：從 Cloudflare 邊緣入口、統一身分驗證、Istio Gateway，一路追到底層的 <code>tor</code> iBGP 與 Cilium eBPF。看懂這條動線後，以後出狀況或要調設定，就能直接鎖定要查哪一層。</p>
+
+        <div class="callout">
+          <div class="callout-title">先認識最外層的 Cloudflare：我們用了哪四項工具？為什麼你不是直接連到目標網站？</div>
+          <p>如果你之前沒接觸過 <strong>Cloudflare</strong>，可以把它想成擋在使用者瀏覽器和我們 OpenStack 機房之間的<strong>雲端守門大廳（反向代理）</strong>。你的瀏覽器永遠只連到 Cloudflare，不會直接碰到機房裡的機器。在 <code>cloudflare/</code> Terraform 裡，我們實際用到這四個各司其職的工具：</p>
+          <ul>
+            <li><strong>① DNS 與免費版基礎防護／加速</strong>：為了讓整套平台有統一的對外門面、大家不用背 IP 或手動改 hosts，我們特別自購註冊了代表平台的專屬網域 <code>dough-ops.com</code> 交由 Cloudflare 託管（5 筆 Proxied CNAME），對外隱藏機房真實 IP，並內建全球 330+ 城市邊緣網路的 <strong>L3/L4/L7 DDoS 防護、基礎 WAF（Free Managed Ruleset ＋ 自訂規則）、Bot Fight Mode 機器人防護</strong>、自動 HTTPS 與 Smart Tiered Cache 分層快取。</li>
+            <li><strong>② Cloudflare Access（門禁守衛 ＋ OIDC 身分中心 ＋ 網頁版 SSH）</strong>：在流量進機房前先攔截驗證 GitHub <code>doughops</code> 組織成員；同時直接擔任 <strong>OIDC 身分供應商（SaaS OIDC）</strong>供 Grafana、Vault、GitLab、ArgoCD、Keycloak、Coder 六個服務單一登入，並透過短效 SSH 憑證提供免私鑰的瀏覽器終端機（<code>ssh.dough-ops.com</code>）。</li>
+            <li><strong>③ Cloudflare Tunnel（Zero Trust 加密專線）</strong>：由機房內部的機器主動向外建立加密長連線，把請求拉進內網，整個機房完全不用開對外防火牆 Port。</li>
+            <li><strong>④ Origin CA（機房專用憑證）</strong>：核發只供 Cloudflare 與我們機房之間互認的 15 年期加密憑證（由叢集內 <code>cert-manager</code> 自動簽發續約），確保進機房這一段也全程加密。</li>
+          </ul>
+          <p><strong>Cloudflare Access 的登入原理（我們不是直接連線到目標網站）</strong>：當你在瀏覽器輸入 <code>grafana.dough-ops.com</code> 時，DNS 指向的是 Cloudflare，而不是我們機房的 IP。Access 發現你身上還沒有有效的通行證（<code>CF_Authorization</code> Cookie），會直接把請求擋在大門外——此時機房裡的目標網站連一個封包都收不到——並將你重導到 <code>doughops.cloudflareaccess.com</code> 改走 GitHub 驗證。確認你屬於 <code>doughops</code> 組織後，Cloudflare 才會發一張 24 小時有效、通用整個 <code>*.dough-ops.com</code> 的 Cookie，往後每次請求都在驗證通過、補上簽章過的 <code>Cf-Access-Jwt-Assertion</code> 身分標頭後，才經由 Tunnel 轉進機房裡的目標網站。</p>
+        </div>
 
         <h3 id="dual-tunnel-gateway" data-slide-stop>4.1 邊緣入口：雙 Cloudflare Tunnel、Origin CA 與共用 Istio Gateway <a class="anchor-link" href="#dual-tunnel-gateway">#</a></h3>
-        <p>在模擬企業私有雲「不對外開任何 Inbound Port、也不依賴公有雲 LBaaS」的前提下，所有對外網址全部經由環境內的 <code>cloudflared</code> 主動向外建立 Tunnel 連到 Cloudflare。我們刻意拆成 <code>openstack-k8s</code> 與 <code>bastion-ssh</code> 兩條獨立 Tunnel，這樣重灌 Kubernetes 叢集時，Bastion 上的 Vault、Keycloak、GitLab 與 Web SSH 完全不受影響。</p>
+        <p>這套環境模擬企業私有雲，不對外開任何 Inbound Port，也不用公有雲的 LBaaS，所以所有對外網址都靠環境裡的 <code>cloudflared</code> 主動向外建 Tunnel 連回 Cloudflare。我們拆成 <code>openstack-k8s</code> 和 <code>bastion-ssh</code> 兩條獨立 Tunnel，重灌 K8s 叢集時，Bastion 上的 Vault、Keycloak、GitLab 和 Web SSH 都不會中斷。</p>
 
         <div class="diagram-card" title="點擊放大雙 Cloudflare Tunnel 與身分分流圖">
           <svg viewBox="0 0 880 370" width="100%" role="img" aria-label="雙 Cloudflare Tunnel 與入口架構：瀏覽器經 Cloudflare DNS、TLS 與 Access 驗證 GitHub doughops 組織成員資格後，分流至 openstack-k8s Tunnel（進入 Istio ClusterIP Gateway）與 bastion-ssh Tunnel（進入 Bastion 四大服務）。">
@@ -2102,8 +2124,8 @@
         </div>
 
         <ul>
-          <li><strong>全程 Full (strict) TLS 與 SNI 設定</strong>：叢集由 cert-manager v1.21.0 + <code>origin-ca-issuer</code> v0.14.4 自動簽發 15 年（Cloudflare Origin CA 上限）ECC 萬用字元憑證（<code>istio/dough-ops-com-tls</code>）。<code>cloudflared</code> 的 <code>origin_server_name</code> 要填子網域 <code>gateway.dough-ops.com</code> 而非根網域（Apex Domain）<code>dough-ops.com</code>，否則 Envoy 在 TLS Handshake 階段就因對不到 <code>*.dough-ops.com</code> 直接噴 503。</li>
-          <li><strong>共用單一 Istio Gateway（<code>istio</code> Namespace）</strong>：<code>cloudflared</code> 就在叢集內透過 Cluster DNS 呼叫 <code>istio-ingressgateway</code>，所以 Gateway 的 Service 只需要 <code>ClusterIP</code>。注意 Istio 刻意安裝在 <code>istio</code> Namespace 而非預設的 <code>istio-system</code>，所有 Role 都透過 <code>istio_namespace</code> 變數引用。</li>
+          <li><strong>全程 Full (strict) TLS 與 SNI 設定</strong>：叢集由 cert-manager v1.21.0 搭配 <code>origin-ca-issuer</code> v0.14.4 自動簽發 15 年（Cloudflare Origin CA 上限）ECC 萬用字元憑證（<code>istio/dough-ops-com-tls</code>）。<code>cloudflared</code> 的 <code>origin_server_name</code> 必須填子網域 <code>gateway.dough-ops.com</code>，不能填根網域（Apex Domain）<code>dough-ops.com</code>，否則 Envoy 在 TLS Handshake 階段對不到 <code>*.dough-ops.com</code> 就會直接回 503。</li>
+          <li><strong>共用單一 Istio Gateway（<code>istio</code> Namespace）</strong>：<code>cloudflared</code> 就在叢集裡透過 Cluster DNS 連 <code>istio-ingressgateway</code>，所以 Gateway 的 Service 用 <code>ClusterIP</code> 就夠。另外要注意，Istio 裝在 <code>istio</code> Namespace 而不是預設的 <code>istio-system</code>，所有 Role 都透過 <code>istio_namespace</code> 變數引用。</li>
         </ul>
 
         <h3 id="five-auth-patterns" data-slide-stop>4.2 統一身分：一個 GitHub 組織貫穿五種 SSO 接法與路徑級 Bypass <a class="anchor-link" href="#five-auth-patterns">#</a></h3>
@@ -2125,7 +2147,7 @@
                 <td><strong>② JWT 直通 apiserver</strong></td>
                 <td>Kubernetes Dashboard</td>
                 <td>Istio Lua <code>EnvoyFilter</code> 把 <code>Cf-Access-Jwt-Assertion</code> 轉成 <code>Authorization: Bearer</code>；一般成員拿 <code>view</code> + 刪 Pod/改 ConfigMap/Scale（禁讀 Secret），<code>oidc_admin_emails</code> 為 <code>cluster-admin</code></td>
-                <td>RBAC 絕不用 <code>resources: ["*"]</code>，防 Secret 外洩給全組織</td>
+                <td>RBAC 絕不用 <code>resources: ["*"]</code>，避免 Secret 外洩給全組織</td>
               </tr>
               <tr>
                 <td><strong>③ Access SaaS OIDC</strong></td>
@@ -2137,7 +2159,7 @@
                 <td><strong>④ 內建 Dex 延效期</strong></td>
                 <td>ArgoCD</td>
                 <td>ArgoCD 內建 Dex 接 Access SaaS，改發 <code>8760h</code>（1 年）<code>id_token</code>，全體 <code>role:admin</code></td>
-                <td>克服 Access SaaS Token 寫死 5 分鐘且不發 refresh token 的限制</td>
+                <td>Access SaaS Token 固定 5 分鐘且不發 refresh token，改由內建 Dex 延長效期</td>
               </tr>
               <tr>
                 <td><strong>⑤ Keycloak / 叢集 Dex</strong></td>
@@ -2157,22 +2179,22 @@
           </div>
           <div class="tab-panel active" role="tabpanel" data-tab-panel="poc-dex">
             <div class="tab-print-heading">範例 A：oauth2-proxy → Dex → Keycloak（whoami.dough-ops.com）</div>
-            <p><strong>對應 Role</strong>：<code>roles/dex_test_app</code> → <a href="https://whoami.dough-ops.com" target="_blank" rel="noopener"><code>https://whoami.dough-ops.com</code></a>。模擬多叢集企業環境——每個叢集只在 Keycloak 註冊 1 個 Dex Client，叢集內工具全接 <a href="https://dex.dough-ops.com" target="_blank" rel="noopener"><code>https://dex.dough-ops.com</code></a>（改 <code>roles/dex</code> 的 <code>staticClients</code> 即可新增）。</p>
-            <p><strong>注意</strong>：因 Dex 網域未開 Bypass，<code>oauth2-proxy</code> 需加 <code>--skip-oidc-discovery</code> 把背景 Token 交換改打叢集內 <code>dex.dex.svc:5556</code>；且受上游 <code>dex</code> 與 <code>oauth2-proxy</code> 限制，每次都會跳出 Grant Access 畫面。</p>
+            <p><strong>對應 Role</strong>：<code>roles/dex_test_app</code> → <a href="https://whoami.dough-ops.com" target="_blank" rel="noopener"><code>https://whoami.dough-ops.com</code></a>。模擬多叢集企業環境：每個叢集只在 Keycloak 註冊 1 個 Dex Client，叢集內工具全接 <a href="https://dex.dough-ops.com" target="_blank" rel="noopener"><code>https://dex.dough-ops.com</code></a>（改 <code>roles/dex</code> 的 <code>staticClients</code> 就能新增）。</p>
+            <p><strong>注意</strong>：Dex 網域沒開 Bypass，所以 <code>oauth2-proxy</code> 要加 <code>--skip-oidc-discovery</code>，讓背景 Token 交換改打叢集內的 <code>dex.dex.svc:5556</code>；另外受上游 <code>dex</code> 與 <code>oauth2-proxy</code> 的行為限制，每次登入都會跳出 Grant Access 畫面。</p>
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="poc-kc-proxy">
             <div class="tab-print-heading">範例 B：oauth2-proxy → Keycloak 直連（oauth2-keycloak-demo.dough-ops.com）</div>
-            <p><strong>對應 Role</strong>：<code>roles/keycloak_test_app</code> → <a href="https://oauth2-keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>https://oauth2-keycloak-demo.dough-ops.com</code></a>。適合既有靜態網頁或內部工具不想改程式碼、想直接掛一層 OIDC 登入。</p>
-            <p><strong>優點</strong>：<code>cloudflare/access.tf</code> 已替 <code>/realms/doughops/*</code> 開好路徑級 Bypass，直接跑標準 OIDC Discovery，不用任何繞路參數。</p>
+            <p><strong>對應 Role</strong>：<code>roles/keycloak_test_app</code> → <a href="https://oauth2-keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>https://oauth2-keycloak-demo.dough-ops.com</code></a>。如果手邊有現成的靜態網頁或內部工具，不想改程式碼又想直接掛一層 OIDC 登入，選這條最省事。</p>
+            <p><strong>優點</strong>：<code>cloudflare/access.tf</code> 已經替 <code>/realms/doughops/*</code> 開好路徑級 Bypass，直接跑標準 OIDC Discovery 就通，不用多加繞路參數。</p>
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="poc-kc-native">
             <div class="tab-print-heading">範例 C：原生程式碼直連 Keycloak（keycloak-demo.dough-ops.com）</div>
-            <p><strong>對應 Role</strong>：<code>roles/keycloak_native_app</code> → <a href="https://keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>https://keycloak-demo.dough-ops.com</code></a>（純 <code>python:3.13-slim</code> 標準函式庫 <code>stdlib</code> 單檔實作，免 Build Image）。</p>
-            <p><strong>適用情境</strong>：App 本身需要解碼 <code>id_token</code> Claims 做細部權限判斷，或需要支援 RP-Initiated <code>/logout</code> 登出流程時選這條。</p>
+            <p><strong>對應 Role</strong>：<code>roles/keycloak_native_app</code> → <a href="https://keycloak-demo.dough-ops.com" target="_blank" rel="noopener"><code>https://keycloak-demo.dough-ops.com</code></a>（純 <code>python:3.13-slim</code> 標準函式庫 <code>stdlib</code> 單檔寫成，不用 Build Image）。</p>
+            <p><strong>適用情境</strong>：App 本身要解碼 <code>id_token</code> Claims 做細部權限判斷，或是要支援 RP-Initiated <code>/logout</code> 登出流程時，就適合選這條。</p>
           </div>
         </div>
 
-        <p><strong>機器流量的路徑級 Bypass</strong>：Dex 抓 Keycloak <code>.well-known</code> 或 ArgoCD 拉 GitLab repo 時沒有瀏覽器 Cookie，會被萬用字元 Access 擋成 HTML 登入頁。我們把 Bypass 精確鎖在路徑層級，既放行機器流量又保護後台（以下省略 <code>account_id</code> 與 <code>domain</code>）：</p>
+        <p><strong>機器流量的路徑級 Bypass</strong>：Dex 去抓 Keycloak <code>.well-known</code>，或是 ArgoCD 拉 GitLab repo 時，手上沒有瀏覽器 Cookie，會被萬用字元 Access 擋下來回傳 HTML 登入頁。我們把 Bypass 精確鎖在路徑層級，放行機器流量，後台照樣受保護（下面省略 <code>account_id</code> 與 <code>domain</code>）：</p>
 
         <div class="code-walkthrough">
           <div class="code-block" data-filename="cloudflare/access.tf（精簡示意）" data-lang="hcl" data-highlight="3-6,7-9,13-17">
@@ -2199,17 +2221,17 @@ resource "cloudflare_zero_trust_access_application" "gitlab_direct" {
             <button type="button" class="code-note" data-focus-lines="3-6">
               <span class="code-note-lines">L3–6</span>
               <span class="code-note-title">保護 /admin，同時補放 /resources/*</span>
-              <span class="code-note-desc">只放行 <code>/realms/doughops/*</code> 讓後台 <code>/admin</code> 繼續受 Access 保護；同時須補放 <code>/resources/*</code>，避免登入頁 CSS 全部因 CORS 失敗。</span>
+              <span class="code-note-desc">只放行 <code>/realms/doughops/*</code>，後台 <code>/admin</code> 還是由 Access 守門；同時必須補放 <code>/resources/*</code>，否則登入頁的 CSS 會因 CORS 無法載入。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="7-9">
               <span class="code-note-lines">L7–9</span>
               <span class="code-note-title">從 App Launcher 藏起來，只給機器走</span>
-              <span class="code-note-desc">獨立 <code>keycloak_direct</code> Bypass Policy 配上 <code>app_launcher_visible = false</code>，避免團隊入口首頁多出不能點的項目。</span>
+              <span class="code-note-desc">獨立的 <code>keycloak_direct</code> Bypass Policy 加上 <code>app_launcher_visible = false</code>，才不會在團隊入口首頁多出一個不能點的項目。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="13-17">
               <span class="code-note-lines">L13–17</span>
               <span class="code-note-title">GitLab 僅放行 git 與 API 路徑</span>
-              <span class="code-note-desc">Web UI 還是要過 Access + OIDC；<code>*.git/*</code> 與 <code>/api/v4/*</code> 改由 GitLab PAT 驗證（ArgoCD、Runner 與 Ansible 自動化用）。</span>
+              <span class="code-note-desc">Web UI 還是要過 Access 加 OIDC；<code>*.git/*</code> 和 <code>/api/v4/*</code> 則改由 GitLab PAT 驗證，供 ArgoCD、Runner 和 Ansible 自動化使用。</span>
             </button>
           </div>
         </div>
@@ -2221,7 +2243,7 @@ resource "cloudflare_zero_trust_access_application" "gitlab_direct" {
           </summary>
           <div class="deep-dive-body">
             <ul>
-              <li><strong>9 個 Access Application（<code>cloudflare/access.tf</code>）</strong>：<code>wildcard</code>（<code>*.dough-ops.com</code> 24h）、<code>bastion_ssh</code>（須設為 <code>type = "ssh"</code>，誤設 <code>self_hosted</code> 會畫不出終端機）、5 個 <code>saas</code> OIDC（<code>grafana_sso</code>、<code>vault_sso</code>、<code>argocd_sso</code> 730h、<code>keycloak_sso</code> 730h、<code>gitlab_sso</code>）、2 個路徑級 <code>bypass</code>（<code>keycloak_direct</code>、<code>gitlab_direct</code>）。</li>
+              <li><strong>9 個 Access Application（<code>cloudflare/access.tf</code>）</strong>：<code>wildcard</code>（<code>*.dough-ops.com</code> 24h）、<code>bastion_ssh</code>（須設為 <code>type = "ssh"</code>，設成 <code>self_hosted</code> 會畫不出終端機）、5 個 <code>saas</code> OIDC（<code>grafana_sso</code>、<code>vault_sso</code>、<code>argocd_sso</code> 730h、<code>keycloak_sso</code> 730h、<code>gitlab_sso</code>）、2 個路徑級 <code>bypass</code>（<code>keycloak_direct</code>、<code>gitlab_direct</code>）。</li>
               <li><strong>ArgoCD 內建 Dex 兩條防呆設定</strong>：Cloudflare SaaS <code>id_token</code> 在 GitHub 帳號未填 Display Name 時會缺 <code>name</code>，且不帶 <code>email_verified</code>，所以 <code>roles/argocd</code> 設定了 <code>userNameKey: email</code> 與 <code>insecureSkipEmailVerified: true</code>。</li>
               <li><strong>各服務緊急登入（Break-Glass）</strong>：GitLab 開 <code>/users/sign_in?auto_sign_in=false</code>（root 密碼在 <code>secrets.yml</code>）；Vault 用 Bastion <code>/userap/vault/init.json</code> 的 Root Token；Keycloak 管理介面進 <code>/admin</code> 用 <code>keycloak-admin</code>；ArgoCD 用 <code>argocd-initial-admin-secret</code>。延伸閱讀：<a href="role-cloudflare-tunnel.html">role-cloudflare-tunnel.html</a>、<a href="role-keycloak-dex.html">role-keycloak-dex.html</a>、<a href="identity-federation-flow.html">identity-federation-flow.html</a>。</li>
             </ul>
@@ -2229,7 +2251,7 @@ resource "cloudflare_zero_trust_access_application" "gitlab_direct" {
         </details>
 
         <h3 id="bgp-cilium-fabric" data-slide-stop>4.3 底層機房網路：雙網卡隔離、TOR iBGP 與 Cilium eBPF 原生路由 <a class="anchor-link" href="#bgp-cilium-fabric">#</a></h3>
-        <p>請求進了 <code>istio-ingressgateway</code> 並轉往目標 Service 後，如果目的 Pod 在另一台 Worker 節點上，封包就會走進我們在 OpenStack 上模擬的「機房三層網路」。我們不用 VXLAN Overlay 封裝，而是讓每台節點跑 FRR 與 <code>tor</code> 建立 iBGP（AS 65000），讓每個節點的 <code>/24</code> Pod CIDR 直接原生路由；同時管理流量走獨立的 <code>mgmt-net</code>，改壞資料平面也不會斷自己 SSH。</p>
+        <p>請求進了 <code>istio-ingressgateway</code> 轉往目標 Service 後，如果目的 Pod 落在另一台 Worker 節點上，封包就會進入我們在 OpenStack 上模擬的「機房三層網路」。我們不用 VXLAN Overlay 封裝，而是讓每台節點跑 FRR 跟 <code>tor</code> 建立 iBGP（AS 65000），各節點的 <code>/24</code> Pod CIDR 直接靠原生路由互通；管理流量走獨立的 <code>mgmt-net</code>，資料平面就算改壞，SSH 也不會斷。</p>
 
         <div class="diagram-card" title="點擊放大跨節點 L3 Fabric 封包路徑圖">
           <svg viewBox="0 0 880 340" width="100%" role="img" aria-label="跨節點 L3 Fabric 封包流：ap-0001 上的 Pod 172.16.3.10 傳送封包給 ap-0002 上的 Pod 172.16.4.20，因 tor 設為 iBGP Route Reflector 並加上 next-hop-self all，所有跨節點封包都以原生 Pod IP 經過 tor 轉發，不包 VXLAN Overlay。">
@@ -2294,10 +2316,10 @@ resource "cloudflare_zero_trust_access_application" "gitlab_direct" {
         </div>
 
         <ul>
-          <li><strong>模擬機房 L3 Switch 的三個條件</strong>：在平坦 L2 網段上，<code>tor</code> 要設 <code>route-reflector-client</code> 打破 iBGP 水平分割、加 <code>next-hop-self all</code> 強制反射路由指回自己、並關閉 ICMP Redirect 與所有介面的 <code>rp_filter</code>，節點才不會彼此 ARP 抄近路。節點真實 IP 屬於直連網段、不走 BGP，另由 <code>roles/fabric_routes</code> 對每台主機加 <code>/32 via tor</code>，讓主機之間的流量也經 <code>tor</code>。</li>
-          <li><strong>為什麼 <code>k8s-net</code> 全關 Port Security</strong>：<code>allowed_address_pairs</code> 只能放寬防偽造檢查，Neutron OVS Security Group 仍會用 Conntrack 追蹤狀態——只要遇到非對稱路由（例如 DSR 回程不經過 LB），後續封包就會被當成 <code>INVALID</code> 丟掉。</li>
-          <li><strong>雙網卡節點的 Service CIDR 靜態路由</strong>：由於 <code>k8s-net</code> 沒有預設路由，<code>roles/kubelet</code> 會寫入 <code>/etc/netplan/90-service-cidr-route.yaml</code>（<code>172.18.0.0/16 dev ens3 scope link</code>），確保連向 ClusterIP 的流量從 <code>k8s-net</code> 出發而非退回 <code>mgmt-net</code>。</li>
-          <li><strong>CRI-O v1.34 + Cilium 1.19.6 取代 kube-proxy</strong>：叢集以 <code>kubeadm --skip-phases=addon/kube-proxy</code> 建立（CRI-O 設 <code>short-name-mode = "permissive"</code> 避免拒絕 <code>busybox:1.36</code>），再由 Cilium 接管資料平面並由 <code>bgp_announce.yml</code> 寫入 FRR 佔位路由（<code>ip route &lt;podCIDR&gt; Null0 200</code>，注意 <code>distance 255</code> 會被 FRR 視為永不安裝）。</li>
+          <li><strong>模擬機房 L3 Switch 的三個條件</strong>：在平坦的 L2 網段上，<code>tor</code> 要設 <code>route-reflector-client</code> 打破 iBGP 水平分割，加上 <code>next-hop-self all</code> 讓反射路由都指回自己，同時關掉 ICMP Redirect 和所有介面的 <code>rp_filter</code>，節點才不會彼此用 ARP 抄近路。節點真實 IP 屬於直連網段、不走 BGP，所以另外由 <code>roles/fabric_routes</code> 替每台主機加上 <code>/32 via tor</code>，主機之間的流量也一樣經過 <code>tor</code>。</li>
+          <li><strong>為什麼 <code>k8s-net</code> 全關 Port Security</strong>：<code>allowed_address_pairs</code> 只放寬了防偽造檢查，Neutron OVS Security Group 還是會用 Conntrack 追蹤連線狀態。一旦遇到非對稱路由（例如 DSR 回程不經過 LB），後續封包就會被判成 <code>INVALID</code> 直接丟掉。</li>
+          <li><strong>雙網卡節點的 Service CIDR 路由</strong>：因為 <code>k8s-net</code> 沒有預設路由，<code>roles/kubelet</code> 會在各節點寫入 <code>/etc/netplan/90-service-cidr-route.yaml</code>（<code>172.18.0.0/16 dev ens3 scope link</code>），確保連向 ClusterIP 的流量由 <code>k8s-net</code> 出發，不會退回 <code>mgmt-net</code>。</li>
+          <li><strong>CRI-O v1.34 搭配 Cilium 1.19.6 取代 kube-proxy</strong>：建叢集時帶 <code>kubeadm --skip-phases=addon/kube-proxy</code>（CRI-O 設 <code>short-name-mode = "permissive"</code>，才不會拒拉 <code>busybox:1.36</code> 這類短名稱映像檔），接著交給 Cilium 接管資料平面，並由 <code>bgp_announce.yml</code> 寫進 FRR 佔位路由（<code>ip route &lt;podCIDR&gt; Null0 200</code>，注意 distance 不能設 <code>255</code>，否則 FRR 不會安裝該路由）。</li>
         </ul>
 
         <div class="code-walkthrough">
@@ -2320,17 +2342,17 @@ k8sServicePort: 6443</code></pre>
             <button type="button" class="code-note" data-focus-lines="1-5">
               <span class="code-note-lines">L1–5</span>
               <span class="code-note-title">每節點自動配一個 /24 Pod CIDR</span>
-              <span class="code-note-desc">對應 <code>cluster_pod_cidr</code> 與 <code>cluster_pod_cidr_node_mask</code>，<code>kubeadm init</code> 刻意不帶 <code>--pod-network-cidr</code>。</span>
+              <span class="code-note-desc">對應 <code>cluster_pod_cidr</code> 與 <code>cluster_pod_cidr_node_mask</code>，建叢集時 <code>kubeadm init</code> 不帶 <code>--pod-network-cidr</code>。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="6-11">
               <span class="code-note-lines">L6–11</span>
               <span class="code-note-title">純原生路由 + 真 eBPF Masquerade</span>
-              <span class="code-note-desc">關掉 <code>autoDirectNodeRoutes</code> 交給 FRR 管路由；只開 <code>kubeProxyReplacement</code> 不會自動啟用 eBPF NAT，要明寫 <code>bpf.masquerade: true</code>。</span>
+              <span class="code-note-desc">關掉 <code>autoDirectNodeRoutes</code> 交給 FRR 管路由；只開 <code>kubeProxyReplacement</code> 不會自動啟用 eBPF NAT，必須明寫 <code>bpf.masquerade: true</code>。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="12-13">
               <span class="code-note-lines">L12–13</span>
               <span class="code-note-title">API Server 主機名稱與 SAN 驗證</span>
-              <span class="code-note-desc"><code>k8sServiceHost</code> 一定要填主機名稱（Hostname）<code>k8s-api.internal</code>，apiserver 憑證的 SAN 才對得上。</span>
+              <span class="code-note-desc"><code>k8sServiceHost</code> 必須填主機名稱 <code>k8s-api.internal</code>，apiserver 憑證的 SAN 才對得上。</span>
             </button>
           </div>
         </div>
@@ -2363,7 +2385,7 @@ kubeadm init --config /root/kubeadm-init-config.yaml --upload-certs
                 <tbody>
                   <tr><td>跨節點 Pod 不通</td><td><code>ssh 10.10.0.10 sudo vtysh -c "show ip bgp"</code> 確認該節點 <code>/24</code> Pod CIDR 已學到</td></tr>
                   <tr><td>Service ClusterIP 不通</td><td><code>kubectl -n cilium exec ds/cilium -- cilium-dbg service list</code> 檢查 eBPF Service 表</td></tr>
-                  <tr><td>Pod 卡 <code>ContainerCreating</code></td><td>檢查 <code>/etc/cni/net.d</code> 與重啟 <code>crio</code>（刪除重建目錄會弄斷 CRI-O inotify 監看）</td></tr>
+                  <tr><td>Pod 卡 <code>ContainerCreating</code></td><td>檢查 <code>/etc/cni/net.d</code> 並重啟 <code>crio</code>（若曾刪除重建該目錄，會中斷 CRI-O 的 inotify 監看）</td></tr>
                   <tr><td>不明原因掉封包</td><td>開 <a href="https://hubble.dough-ops.com" target="_blank" rel="noopener"><code>https://hubble.dough-ops.com</code></a> 看即時 eBPF Drop 原因，或三點 <code>tcpdump</code></td></tr>
                 </tbody>
               </table>
@@ -2379,13 +2401,13 @@ kubeadm init --config /root/kubeadm-init-config.yaml --upload-certs
             <span class="chapter-pill">05</span>
             <span class="phase-tag">日常開發部署 · GitHub／GitLab、GHCR、ArgoCD 與服務上線</span>
           </div>
-          <h2>怎麼把自己的服務放上 DoughOps？從集中打包 GHCR 到 ArgoCD GitOps 標準流程 <a class="anchor-link" href="#user-deploy-guide">#</a></h2>
+          <h2>把自己的服務放上來：GHCR 打包與 ArgoCD 上線流程 <a class="anchor-link" href="#user-deploy-guide">#</a></h2>
         </div>
 
-        <p>在 DoughOps 上開發與部署自己的服務，不需要自己申請網域憑證、不用把映像檔散落在各自的個人 DockerHub，也不用把密碼寫進 Git。你可以選擇把專案託管在 <strong>GitHub <code>doughops</code> 組織</strong>或<strong>自架 GitLab（<a href="https://gitlab.dough-ops.com/doughops" target="_blank" rel="noopener"><code>gitlab.dough-ops.com/doughops/</code></a>）</strong>，統一打包推至 <code>ghcr.io/doughops/&lt;app&gt;</code>，再由 <a href="https://argocd.dough-ops.com" target="_blank" rel="noopener"><strong>ArgoCD</strong></a> 自動同步進叢集並接上共用的 Istio Gateway、Vault 與 NFS 儲存。</p>
+        <p>要在 DoughOps 上跑自己的服務，不用自己管網域憑證，不用把映像檔散落在各自的個人 DockerHub，密碼也不必寫進 Git。專案可以放進 <strong>GitHub <code>doughops</code> 組織</strong>或<strong>自架 GitLab（<a href="https://gitlab.dough-ops.com/doughops" target="_blank" rel="noopener"><code>gitlab.dough-ops.com/doughops/</code></a>）</strong>，統一打包推到 <code>ghcr.io/doughops/&lt;app&gt;</code>，再交給 <a href="https://argocd.dough-ops.com" target="_blank" rel="noopener"><strong>ArgoCD</strong></a> 同步進叢集，直接掛上共用的 Istio Gateway、Vault 和 NFS 儲存。</p>
 
         <h3 id="gitops-and-storage" data-slide-stop>5.1 GitHub 組織 vs 自架 GitLab：集中打包 GHCR 與 ArgoCD 支援對照 <a class="anchor-link" href="#gitops-and-storage">#</a></h3>
-        <p>兩套 Git 平台各有定位，下表整理成員開發新服務時在 CI 建置、映像檔推送與 ArgoCD 同步上的實際支援狀態：</p>
+        <p>兩邊的 Git 平台都能用來開發新服務，差別在 CI 建置、推 GHCR 和 ArgoCD 預設憑證的支援程度：</p>
 
         <div class="table-wrap">
           <table>
@@ -2409,7 +2431,7 @@ kubeadm init --config /root/kubeadm-init-config.yaml --upload-certs
           </div>
           <div class="tab-panel active" role="tabpanel" data-tab-panel="ci-github">
             <div class="tab-print-heading">① GitHub Actions 打包並推送至統一 GHCR（比照 build-ansible-runner-image.yml）</div>
-            <p>在 <code>github.com/doughops</code> 組織下建立 Repo 後，直接利用 GitHub Actions 內建 <code>GITHUB_TOKEN</code>（開啟 <code>packages: write</code>）就能推送至 <code>ghcr.io/doughops/&lt;app&gt;</code>，不需要額外管理 DockerHub 帳密：</p>
+            <p>在 <code>github.com/doughops</code> 建好 Repo 後，直接用 GitHub Actions 內建的 <code>GITHUB_TOKEN</code>（開啟 <code>packages: write</code>）就能把映像檔推到 <code>ghcr.io/doughops/&lt;app&gt;</code>，不用另外管 DockerHub 帳密：</p>
             <div class="code-block" data-filename=".github/workflows/build-image.yml（比照本專案 build-ansible-runner-image.yml）" data-lang="yaml" data-highlight="3-5,10-12">
               <pre><code>permissions:
   contents: read
@@ -2427,7 +2449,7 @@ jobs:
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="ci-gitlab">
             <div class="tab-print-heading">② 自架 GitLab CI 使用 Bastion Docker Runner 打包並推送至 GHCR</div>
-            <p>專案放在 <code>gitlab.dough-ops.com/doughops/</code> 時，Bastion 的 instance-wide GitLab Runner 已掛載 <code>/var/run/docker.sock</code> 且接受無 tag job，直接寫 <code>.gitlab-ci.yml</code> 即可在 Bastion 上建置並推往統一的 <code>ghcr.io/doughops</code>（公開映像檔 K8s 節點免設憑證即可下載，私有映像檔照標準帶 <code>imagePullSecrets</code>）：</p>
+            <p>專案放在 <code>gitlab.dough-ops.com/doughops/</code> 時，Bastion 上的 instance-wide GitLab Runner 已掛載 <code>/var/run/docker.sock</code>，也接無 tag 的 job。直接寫 <code>.gitlab-ci.yml</code> 就能在 Bastion 打包，推去統一的 <code>ghcr.io/doughops</code>（公開映像檔 K8s 節點不用設憑證就能拉，私有的就照標準補 <code>imagePullSecrets</code>）：</p>
             <div class="code-block" data-filename=".gitlab-ci.yml（於 Bastion GitLab Runner 執行）" data-lang="yaml" data-highlight="2,4-6">
               <pre><code>build-image:
   image: docker:27
@@ -2439,7 +2461,7 @@ jobs:
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="cd-argocd">
             <div class="tab-print-heading">③ ArgoCD 宣告式 Application（GitLab 私有免設憑證 · 支援 GitHub）</div>
-            <p>把 Manifest 放進自架 GitLab <code>doughops/&lt;repo&gt;</code>（或公開 GitHub Repo），再把項目加進 <code>ansible/roles/argocd/defaults/main.yml</code> 並重跑 <code>k8s/argocd.yml</code>，叢集會自動建立 Namespace 並持續同步（不會因清單移出而誤刪既有的 App，移除須手動 <code>kubectl delete</code>）：</p>
+            <p>把 Manifest 放進自架 GitLab 的 <code>doughops/&lt;repo&gt;</code>（或公開的 GitHub Repo），接著把項目加進 <code>ansible/roles/argocd/defaults/main.yml</code> 並重跑 <code>k8s/argocd.yml</code>，叢集就會自己建 Namespace 並持續同步。從這份清單移除不會自動刪掉既有 App，真要下架得手動 <code>kubectl delete</code>：</p>
             <div class="code-block" data-filename="ansible/roles/argocd/defaults/main.yml（現成雙來源範例）" data-lang="yaml" data-highlight="2-4,8-10">
               <pre><code>argocd_applications:
   - name: guestbook                                             # 公開 GitHub Repo 開箱即用
@@ -2459,7 +2481,7 @@ jobs:
         </div>
 
         <h3 id="quick-deploy-code" data-slide-stop>5.2 最小上線範本：共用 Istio Gateway、VSO Secret 同步與 NFS 儲存選型 <a class="anchor-link" href="#quick-deploy-code">#</a></h3>
-        <p>Manifest 只要掛上共用 <code>istio/k8s-gateway</code> 並用 <code>VaultStaticSecret</code> 接上 Bastion Vault（先執行 <code>vault kv put secret/my-app ...</code>），就能 30 秒取得 HTTPS、存取保護與自動同步的 K8s Secret：</p>
+        <p>Manifest 只要掛上共用的 <code>istio/k8s-gateway</code>，再用 <code>VaultStaticSecret</code> 接 Bastion Vault（先執行 <code>vault kv put secret/my-app ...</code>），30 秒就能取得 HTTPS、存取保護與自動同步的 K8s Secret：</p>
 
         <div class="code-walkthrough">
           <div class="code-block" data-filename="app-ingress-and-secret.yaml" data-lang="yaml" data-highlight="1-5,10-13,18-23">
@@ -2490,23 +2512,23 @@ spec:
           <div class="code-notes">
             <button type="button" class="code-note" data-focus-lines="1-5">
               <span class="code-note-lines">L1–5</span>
-              <span class="code-note-title">標 istio-injection 的排錯提醒</span>
-              <span class="code-note-desc">開啟 Sidecar 注入後，若起臨時 <code>busybox</code> 排錯 Pod 記得加 <code>sidecar.istio.io/inject: "false"</code>，才不會卡在 <code>istio-proxy</code> probe。</span>
+              <span class="code-note-title">開啟 Sidecar 注入的排錯提醒</span>
+              <span class="code-note-desc">開啟 Sidecar 注入後，如果想臨時起一個 <code>busybox</code> 排錯 Pod，記得加 <code>sidecar.istio.io/inject: "false"</code>，才不會卡在 <code>istio-proxy</code> probe。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="10-13">
               <span class="code-note-lines">L10–13</span>
               <span class="code-note-title">掛上共用 Gateway，自動帶 HTTPS + Access</span>
-              <span class="code-note-desc">網址落在 <code>*.dough-ops.com</code> 就免改 DNS、免申請憑證，自動過萬用字元 Access 驗證。</span>
+              <span class="code-note-desc">網址只要落在 <code>*.dough-ops.com</code>，就不用改 DNS 或另外申請憑證，也會自動套上萬用字元 Access 驗證。</span>
             </button>
             <button type="button" class="code-note" data-focus-lines="18-23">
               <span class="code-note-lines">L18–23</span>
               <span class="code-note-title">VSO 跨 Namespace 免開 Vault Role</span>
-              <span class="code-note-desc">VSO 會拿來源 Namespace 的 <code>default</code> SA 驗證，因此 <code>k8s-shared</code> 已預先設好 <code>bound_service_account_namespaces=*</code>，每 <code>1h</code> 自動同步。</span>
+              <span class="code-note-desc">VSO 會拿來源 Namespace 的 <code>default</code> SA 驗證，所以 <code>k8s-shared</code> 已先設好 <code>bound_service_account_namespaces=*</code>，每 <code>1h</code> 自動同步一次。</span>
             </button>
           </div>
         </div>
 
-        <p><strong>共享 NFS 儲存選型</strong>：<code>nfs-csi</code>（<code>Delete</code> 策略，刪 PVC 同步清目錄，如 <code>docs-site</code>）適合可再生資料；<code>nfs-csi-retain</code>（<code>Retain</code> 策略，刪 PVC 保留目錄）適合一般持久化；若需要撐過整套環境重建，則比照監控改用固定目錄的靜態 PV。</p>
+        <p><strong>共享 NFS 儲存怎麼選</strong>：<code>nfs-csi</code>（<code>Delete</code> 策略，刪 PVC 時順便清目錄，像 <code>docs-site</code>）適合可再生的資料；<code>nfs-csi-retain</code>（<code>Retain</code> 策略，刪 PVC 仍留目錄）適合一般持久化；如果希望撐過整套環境重建，就要比照監控元件改用固定目錄的靜態 PV。</p>
 
         <details class="deep-dive">
           <summary>
@@ -2550,6 +2572,92 @@ cat /etc/docker/daemon.json
             <p>延伸閱讀：<a href="user-guide.html">user-guide.html</a>、<a href="internal-tools.html">internal-tools.html</a>、<a href="role-vault.html">role-vault.html</a>、<a href="role-argocd.html">role-argocd.html</a>。</p>
           </div>
         </details>
+
+        <h3 id="local-access" data-slide-stop>5.3 從自己的電腦直連：終端機 SSH 與桌面版 VS Code <a class="anchor-link" href="#local-access">#</a></h3>
+
+        <p>電腦裝了 <code>cloudflared</code>，進 bastion 和打開 Coder workspace 就不必再開瀏覽器。<code>cloudflared</code> 是 Cloudflare 的命令列工具，在這裡只做一件事：替不會處理登入頁的程式向 Cloudflare Access 拿通行證。登入走的還是 GitHub，所以只看你是不是 DoughOps GitHub org 的成員，電腦上不留長期有效的私鑰，bastion 也不必對外開任何埠。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>用法</th><th>你做的事</th><th>連到哪裡</th><th>怎麼通過 Access</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>終端機 SSH</strong></td><td>打 <code>ssh bastion</code>（<code>scp</code>、<code>rsync</code>、<code>ssh -L</code> 也通）</td><td>bastion 本機，登入為 <code>ubuntu</code></td><td>每次連線換一張幾分鐘就過期的 SSH 憑證</td></tr>
+              <tr><td><strong>桌面版 VS Code</strong></td><td>在 Coder 網頁按 <strong>VS Code Desktop</strong></td><td>自己的 Coder workspace 容器</td><td>Coder 擴充套件把 Access token 放進 <code>cf-access-token</code> header</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-walkthrough">
+          <div class="code-block" data-filename="自己電腦的終端機（實測輸出）" data-lang="bash" data-highlight="1,5">
+            <pre><code>$ ssh bastion 'hostname; whoami; kubectl get nodes --no-headers | wc -l'
+bastion
+ubuntu
+8
+$ scp ./notes.md bastion:/tmp/</code></pre>
+          </div>
+        </div>
+
+        <p>第一次 <code>ssh</code> 會跳出瀏覽器走一次 GitHub 登入，之後一個月內不用再登入；憑證裡的帳號名稱是 email 前綴，bastion 的登入紀錄對得上是誰。跟 <code>make ssh</code> 不同，這條路不需要 vault 密碼，也不用拿共用私鑰。</p>
+        <p>桌面版 VS Code 的按鈕在 Coder workspace 頁面上，就在網頁版 VS Code 旁邊。按下去，電腦上的 VS Code 開一個新視窗，透過 Remote-SSH 連進 workspace，打開 <code>/home/coder</code>（也就是 bastion 的 <code>/userap/&lt;你的 Coder 帳號&gt;</code>）。主題、快捷鍵和擴充套件是自己的，終端機裡的 <code>kubectl</code> 與 <code>ssh &lt;節點名稱&gt;</code> 都設定好了，跑起來的服務埠可以從 Ports 面板轉到自己的 <code>localhost</code>。實測第一次連線大約一分半鐘，多半花在下載約 50 MB 的 <code>coder</code> 程式和在 workspace 裡裝 VS Code Server，之後再開就快得多。</p>
+
+        <div class="diagram-card" title="點擊放大連線路徑圖">
+          <svg viewBox="0 0 880 300" width="100%" role="img" aria-label="兩條連線路徑：上方是終端機 ssh 經 cloudflared 拿短效憑證，穿過 Cloudflare Access 與 bastion 的 Tunnel 進到 sshd；下方是桌面版 VS Code 的 Coder 擴充套件帶著 cf-access-token header，穿過 Cloudflare Access 到 Coder server，再經 Coder 的中繼連到 workspace 容器。">
+            <rect x="10" y="20" width="190" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="105" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">自己的電腦</text>
+            <rect x="26" y="66" width="158" height="74" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="92" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">終端機 ssh</text>
+            <text x="105" y="112" text-anchor="middle" font-size="11" fill="var(--ink-muted)">ProxyCommand</text>
+            <text x="105" y="128" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared access ssh</text>
+            <rect x="26" y="170" width="158" height="90" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="105" y="194" text-anchor="middle" font-size="12.5" font-weight="650" fill="var(--ink)">桌面版 VS Code</text>
+            <text x="105" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">Coder 擴充套件</text>
+            <text x="105" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">headerCommand 呼叫</text>
+            <text x="105" y="246" text-anchor="middle" font-size="11" fill="var(--ink-muted)">cloudflared 取 token</text>
+
+            <rect x="290" y="20" width="200" height="260" rx="12" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+            <text x="390" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">Cloudflare Access</text>
+            <text x="390" y="64" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">GitHub org 成員才放行</text>
+            <rect x="306" y="80" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">ssh.dough-ops.com</text>
+            <text x="390" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">簽發短效 SSH 憑證</text>
+            <rect x="306" y="186" width="168" height="52" rx="9" fill="var(--surface)" stroke="var(--accent-border)"/>
+            <text x="390" y="208" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">coder.dough-ops.com</text>
+            <text x="390" y="226" text-anchor="middle" font-size="11" fill="var(--ink-muted)">檢查 cf-access-token</text>
+
+            <rect x="580" y="20" width="290" height="260" rx="12" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>
+            <text x="725" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">bastion（經 Cloudflare Tunnel）</text>
+            <rect x="596" y="80" width="258" height="52" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="725" y="102" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">sshd</text>
+            <text x="725" y="120" text-anchor="middle" font-size="11" fill="var(--ink-muted)">信任 Access 的 SSH CA，登入 ubuntu</text>
+            <rect x="596" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="655" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">Coder server</text>
+            <text x="655" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">API 與中繼</text>
+            <text x="655" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">（DERP）</text>
+            <rect x="736" y="162" width="118" height="96" rx="9" fill="var(--surface)" stroke="var(--good-border)"/>
+            <text x="795" y="196" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink)">workspace</text>
+            <text x="795" y="214" text-anchor="middle" font-size="11" fill="var(--ink-muted)">你的容器</text>
+            <text x="795" y="230" text-anchor="middle" font-size="11" fill="var(--ink-muted)">/home/coder</text>
+
+            <line x1="184" y1="103" x2="306" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="106" x2="596" y2="106" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="184" y1="215" x2="306" y2="212" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="474" y1="212" x2="596" y2="210" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="714" y1="210" x2="736" y2="210" stroke="var(--good)" stroke-width="2"/>
+          </svg>
+          <div class="diagram-caption">
+            <span>圖：從自己電腦連進平台的兩條路徑。上面是終端機 SSH，下面是桌面版 VS Code；兩條都先通過 Cloudflare Access，再經 bastion 的 Tunnel 進到服務本身。</span>
+            <span class="diagram-zoom-hint">點擊放大</span>
+          </div>
+        </div>
+
+        <div class="callout pitfall">
+          <div class="callout-title">已知限制：延遲、中繼與重新登入</div>
+          <p><strong>連到 Cloudflare 超過 250 ms，Coder 擴充套件會登入失敗。</strong>擴充套件跑在 Node.js 上，Node 遇到一個網址有好幾個 IP 時，每個 IP 只等 250 ms，全部等不到就放棄，VS Code 會跳出「Failed to log in to Coder server」與一串 <code>connect ETIMEDOUT</code>。一般網路實測只要 11 ms，只有網路繞了遠路才會碰到，例如透過 VPN 從別的國家出去；終端機 <code>ssh</code> 不受影響。</p>
+          <p><strong>workspace 的連線走 Coder 的中繼（DERP）。</strong>電腦和 workspace 打不通直連時，Coder 改走 Coder server 內建的中繼，功能一樣，打字延遲略高。</p>
+          <p><strong>Coder 的 Access token 每 24 小時到期。</strong>到期後 <code>cloudflared</code> 會再開一次瀏覽器；瀏覽器還記得 GitHub 登入，一閃就過去了。</p>
+        </div>
       </section>
 
       <!-- ================= CHAPTER 06 ================= -->
@@ -2559,13 +2667,13 @@ cat /etc/docker/daemon.json
             <span class="chapter-pill">06</span>
             <span class="phase-tag">維運與修改平台 · 分離式 CD Repo、Bastion 雙 Runner 與重建</span>
           </div>
-          <h2>怎麼修改與重建平台本身？分離式 Ansible／CD Repo 與 Bastion 容器化變更架構 <a class="anchor-link" href="#maintainer-iac-guide">#</a></h2>
+          <h2>修改與重建平台：分離式 CD Repo、Bastion 雙 Runner 與四種重建範圍 <a class="anchor-link" href="#maintainer-iac-guide">#</a></h2>
         </div>
 
-        <p>前面是「怎麼在平台上開發與部署自己的服務」；現在換成平台維運與 IaC 修改視角——當你要加一台 Worker、升級 Cilium、新增長期平台元件，甚至把整套叢集拆掉重灌時，所有變更都遵循一致的工程紀律：<strong>Terraform State 集中存於 Ceph RGW S3（<code>terraform-state-k8s</code>）</strong>、<strong>Ansible Playbook 與 Inventory 集中在 Ansible Repo（<code>DoughOps/terraform-k8s</code>）</strong>，並與專責觸發變更的 <strong>CD Repo（<code>doughops/k8s-central-cd</code>）</strong>分離；所有主機變更統一收斂由 <strong>Bastion 透過容器（<code>ghcr.io/doughops/terraform-k8s-ansible-runner:latest</code>）執行 Ansible</strong>，筆電完全免裝工具。</p>
+        <p>前面講的是怎麼在平台上部署自己的服務；接下來換成維護平台的做法。不管要加一台 Worker、升級 Cilium、裝新的平台元件，還是把整套叢集打掉重灌，改動方式都一樣：Terraform State 集中放在 Ceph RGW S3（<code>terraform-state-k8s</code>）；Ansible Playbook 和 Inventory 留在 <code>DoughOps/terraform-k8s</code>，負責觸發 Pipeline 的則獨立成 CD Repo（<code>doughops/k8s-central-cd</code>）。所有對主機的變更都由 <strong>Bastion 開容器（<code>ghcr.io/doughops/terraform-k8s-ansible-runner:latest</code>）來跑 Ansible</strong>，筆電完全不用裝工具。</p>
 
         <h3 id="three-ship-paths" data-slide-stop>6.1 統一由 Bastion 容器執行的三條變更路徑（GitLab CD、GitHub Actions 與筆電直跑） <a class="anchor-link" href="#three-ship-paths">#</a></h3>
-        <p>為了兼顧不同開發情境與網頁／本機觸發需求，我們在 Bastion 上同時掛載了 <strong>GitLab Runner（Docker Executor）</strong>與 <strong>GitHub Self-Hosted Runner（<code>doughops-cd</code> Group）</strong>。三條路徑都使用同一張公開 Runner 映像檔（由 <code>build-ansible-runner-image.yml</code> 僅在 <code>Dockerfile.ci</code> 或 <code>requirements.yml</code> 異動時自動重建，Playbook 永遠吃當次 checkout 最新版）：</p>
+        <p>為了配合網頁觸發和本機測試這兩種情境，Bastion 上同時裝了 <strong>GitLab Runner（Docker Executor）</strong>和 <strong>GitHub Self-Hosted Runner（<code>doughops-cd</code> Group）</strong>。三條路徑都共用同一張公開的 Runner 映像檔——只有 <code>Dockerfile.ci</code> 或 <code>requirements.yml</code> 改動時，<code>build-ansible-runner-image.yml</code> 才會重建映像檔，Playbook 本身每次都吃當下 checkout 的最新版：</p>
 
         <div class="diagram-card" title="點擊放大 Bastion 雙 Runner 與三條變更路徑架構圖">
           <svg viewBox="0 0 880 262" width="100%" role="img" aria-label="Bastion 雙 Runner 與三條平台變更路徑：GitLab Central CD Repo（k8s-central-cd）派發給 Bastion GitLab Runner、GitHub Actions（run-playbook.yml）派發給 Bastion GitHub Runner、筆電 scripts/ansible.sh 同步至 Bastion，三路全部匯流至 Bastion 容器化 Ansible 執行層，經 mgmt-net 直連 SSH 變更全環境 10 台 VM。">
@@ -2617,7 +2725,7 @@ cat /etc/docker/daemon.json
             <text x="775" y="184" text-anchor="middle" font-size="12" fill="var(--ink-muted)">hosts.ini 動態對齊</text>
           </svg>
           <div class="diagram-caption">
-            <span>圖 9：GitLab Central CD、GitHub Actions 與筆電直跑三路全部匯流至 Bastion 容器化執行層，由單一出口變更所有主機。</span>
+            <span>圖 9：GitLab Central CD、GitHub Actions 與筆電直跑三條路徑，最後都匯進 Bastion 的容器化執行層，統一更新所有主機。</span>
             <span class="diagram-zoom-hint">點擊放大</span>
           </div>
         </div>
@@ -2641,8 +2749,8 @@ cat /etc/docker/daemon.json
           </div>
           <div class="tab-panel active" role="tabpanel" data-tab-panel="ship-gitlab">
             <div class="tab-print-heading">① GitLab：doughops/k8s-central-cd（分離式 CD Repo ＋ Bastion GitLab Runner）</div>
-            <p><strong>架構分工</strong>：<a href="https://github.com/DoughOps/terraform-k8s" target="_blank" rel="noopener"><code>DoughOps/terraform-k8s</code></a> 專責保存 Ansible Playbook、38 個 Roles 與 Inventory；GitLab 上的 <a href="https://gitlab.dough-ops.com/doughops/k8s-central-cd" target="_blank" rel="noopener"><code>doughops/k8s-central-cd</code></a> 只放一支由 <code>roles/gitlab_cd_repo</code> 維護的 <code>.gitlab-ci.yml</code>（僅限網頁手動 <code>Run pipeline</code> 觸發）。派發至 Bastion 的 <code>gitlab-runner</code> 後，於 <code>terraform-k8s-ansible-runner</code> 容器內動態 clone 指定 <code>GIT_REF</code> 並掛載 <code>/root/.ssh</code> 執行變更。</p>
-            <p>填 <code>PLAYBOOK_PATH</code> 可跑任意單支 Playbook（內建 <code>realpath -m</code> 防路徑跳脫）；選用 <code>EXECUTION</code> 下拉選單則不需填 <code>PLAYBOOK_PATH</code>：</p>
+            <p><strong>架構分工</strong>：<a href="https://github.com/DoughOps/terraform-k8s" target="_blank" rel="noopener"><code>DoughOps/terraform-k8s</code></a> 放 Ansible Playbook、38 個 Roles 和 Inventory；GitLab 上的 <a href="https://gitlab.dough-ops.com/doughops/k8s-central-cd" target="_blank" rel="noopener"><code>doughops/k8s-central-cd</code></a> 只留一支由 <code>roles/gitlab_cd_repo</code> 維護的 <code>.gitlab-ci.yml</code>，且限網頁手動按 <code>Run pipeline</code> 觸發。工作派給 Bastion 的 <code>gitlab-runner</code> 後，會在 <code>terraform-k8s-ansible-runner</code> 容器裡動態 clone 指定的 <code>GIT_REF</code>，並掛載 <code>/root/.ssh</code> 執行變更。</p>
+            <p>填 <code>PLAYBOOK_PATH</code> 可以跑任意單支 Playbook（內建 <code>realpath -m</code> 防路徑跳脫）；改選 <code>EXECUTION</code> 下拉選單時不用填 <code>PLAYBOOK_PATH</code>：</p>
             <ul>
               <li><strong>（留空）</strong>：只跑指定的 <code>PLAYBOOK_PATH</code>（例如 <code>k8s/smoke-test.yml</code> 或 <code>bastion.yml</code>）。</li>
               <li><strong><code>verify</code></strong>：跑 <code>terraform plan</code> ＋ <code>k8s/smoke-test.yml</code>（非破壞性唯讀健檢）。</li>
@@ -2653,18 +2761,18 @@ cat /etc/docker/daemon.json
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="ship-gh">
             <div class="tab-print-heading">② GitHub Actions：.github/workflows/run-playbook.yml（Bastion GitHub Runner）</div>
-            <p><strong>架構對等</strong>：Bastion 上由 <code>roles/github_runner</code> 以 Docker 容器常駐 <code>github-runner</code>（透過 <strong>GitHub App</strong> 自動簽 JWT 領取註冊憑證，綁定 <code>doughops-cd</code> Runner Group，label 為 <code>[self-hosted, bastion]</code>）。在 GitHub Actions 網頁手動觸發 <a href="https://github.com/DoughOps/terraform-k8s/actions/workflows/run-playbook.yml" target="_blank" rel="noopener"><code>run-playbook.yml</code></a>，選取分支、填入 <code>playbook</code> 與選填 <code>extra_args</code>（如 <code>--limit masters -v</code>），就會以 DooD 啟動同一張 <code>terraform-k8s-ansible-runner</code> 容器執行（上限 60 分鐘，不跑 Terraform）。</p>
-            <p><strong>雙重防呆</strong>：CI 內建 <code>lint-bastion-workflows.yml</code> 靜態掃描所有打到 <code>bastion</code> 的 Job 必須宣告 <code>container:</code>，執行期第一步再驗 <code>$GITHUB_WORKSPACE</code> 以 <code>/__w/</code> 開頭，防止誤在 Runner 容器本身執行而直接接觸 Host Docker Socket；跑完 <code>if: always()</code> 立刻刪除暫存 <code>.vault-password</code>。</p>
+            <p><strong>運作方式</strong>：Bastion 上由 <code>roles/github_runner</code> 用 Docker 容器常駐 <code>github-runner</code>（靠 <strong>GitHub App</strong> 自動簽 JWT 領取註冊憑證，綁在 <code>doughops-cd</code> Runner Group，label 是 <code>[self-hosted, bastion]</code>）。到 GitHub Actions 網頁手動觸發 <a href="https://github.com/DoughOps/terraform-k8s/actions/workflows/run-playbook.yml" target="_blank" rel="noopener"><code>run-playbook.yml</code></a>，選好分支、填 <code>playbook</code> 和選填的 <code>extra_args</code>（例如 <code>--limit masters -v</code>），就會透過 DooD 啟動同一張 <code>terraform-k8s-ansible-runner</code> 容器執行（上限 60 分鐘，不跑 Terraform）。</p>
+            <p><strong>雙重防呆</strong>：CI 裡有 <code>lint-bastion-workflows.yml</code> 靜態檢查，強制所有打到 <code>bastion</code> 的 Job 一定要宣告 <code>container:</code>；執行期第一步還會再驗 <code>$GITHUB_WORKSPACE</code> 是否以 <code>/__w/</code> 開頭，避免誤跑在 Runner 容器本身而直接碰到 Host 的 Docker Socket。跑完不管成功失敗，<code>if: always()</code> 都會立刻刪掉暫存的 <code>.vault-password</code>。</p>
           </div>
           <div class="tab-panel" role="tabpanel" data-tab-panel="ship-laptop">
             <div class="tab-print-heading">③ 筆電開發：scripts/ansible.sh（需 .env，未 commit 也能即時測）</div>
             <p><strong>跑法</strong>：<code>scripts/ansible.sh ansible-playbook playbooks/k8s/demo-app.yml</code>（本機免裝 Ansible）。</p>
-            <p><strong>Secret 傳遞機制</strong>：腳本透過 SSH stdin 把 <code>ANSIBLE_VAULT_PASSWORD</code> 串流寫進 Bastion 獨立暫存目錄的 <code>$REMOTE_DIR/vault-password</code>（<code>chmod 600</code>，完全不寫在筆電磁碟），再唯讀掛載至容器 <code>/ansible-key/vault-password</code>，跑完由 <code>trap</code> 連同暫存目錄與容器一起刪除。</p>
-            <p><strong>為什麼 Bastion 要放兩份 <code>.ssh</code></strong>：容器以 <code>root</code> 跑，人登入是 <code>ubuntu</code>（UID 1000），OpenSSH 不允許單一 <code>0600</code> 私鑰給兩者共用，所以 <code>bastion_access</code> 各寫一份 bind-mount 到 <code>/root/.ssh</code> 與 <code>/home/ubuntu/.ssh</code>。</p>
+            <p><strong>Secret 傳遞機制</strong>：腳本透過 SSH stdin 把 <code>ANSIBLE_VAULT_PASSWORD</code> 串流寫進 Bastion 獨立暫存目錄的 <code>$REMOTE_DIR/vault-password</code>（<code>chmod 600</code>，完全不落地到筆電磁碟），再唯讀掛進容器的 <code>/ansible-key/vault-password</code>，跑完由 <code>trap</code> 連暫存目錄和容器一起清掉。</p>
+            <p><strong>為什麼 Bastion 要放兩份 <code>.ssh</code></strong>：容器裡是 <code>root</code>，人登入時是 <code>ubuntu</code>（UID 1000），OpenSSH 不允許單一 <code>0600</code> 私鑰給兩個帳號共用，所以 <code>bastion_access</code> 各寫一份，分別 bind-mount 到 <code>/root/.ssh</code> 和 <code>/home/ubuntu/.ssh</code>。</p>
           </div>
         </div>
 
-        <h3 id="rebuild-and-rules" data-slide-stop>6.2 四種範圍的重建方式、Bootstrap 順序與 Role 鐵律 <a class="anchor-link" href="#rebuild-and-rules">#</a></h3>
+        <h3 id="rebuild-and-rules" data-slide-stop>6.2 四種範圍的重建方式、Playbook 執行順序與 Role 規範 <a class="anchor-link" href="#rebuild-and-rules">#</a></h3>
 
         <div class="table-wrap">
           <table>
@@ -2681,8 +2789,8 @@ cat /etc/docker/daemon.json
         </div>
 
         <div class="callout takeaway">
-          <div class="callout-title">Bootstrap 執行順序與跨筆電重建提醒</div>
-          <p><code>bastion.yml</code> 完全不依賴叢集，全新環境直接先跑 <code>bastion.yml</code> 再跑 <code>k8s.yml</code> 即可（<code>cloudflare-tunnel.yml</code> 位於 <code>k8s.yml</code> 緊接 <code>cert-manager</code> 後，<code>nfs-csi.yml</code> 排在 <code>kube-prometheus-stack</code> 之前）。另注意：<code>make teardown</code> 會把保留的資料碟 ID 寫在本機 gitignored 的 <code>openstack/.data-volume-ids.json</code>，請用同一台筆電接著跑 <code>make build</code>（或手動補回該檔）。</p>
+          <div class="callout-title">Playbook 執行順序與跨筆電重建提醒</div>
+          <p><code>bastion.yml</code> 完全不依賴 K8s 叢集，全新建置時照 <code>bastion.yml</code> → <code>k8s.yml</code> 的順序跑即可（<code>cloudflare-tunnel.yml</code> 排在 <code>k8s.yml</code> 的 <code>cert-manager</code> 之後，<code>nfs-csi.yml</code> 排在 <code>kube-prometheus-stack</code> 之前）。另外要注意：<code>make teardown</code> 會把保留的資料碟 ID 寫在本機 gitignored 的 <code>openstack/.data-volume-ids.json</code>，接著跑 <code>make build</code> 時請用同一台筆電，換台的話得手動補回這個檔案。</p>
         </div>
 
         <details class="deep-dive">
@@ -2693,8 +2801,8 @@ cat /etc/docker/daemon.json
           <div class="deep-dive-body">
             <p><strong><code>playbooks/bastion.yml</code>（13 步）</strong>：<code>1. bastion_access</code> → <code>2. bastion_ssh_tunnel</code> → <code>3. nfs_server</code> → <code>4. vault</code> → <code>5. keycloak</code> → <code>6. kubeconfig（叢集不在就略過）</code> → <code>7. apiserver_dns</code> → <code>8. bastion_tools (k9s)</code> → <code>9. github_runner</code> → <code>10. gitlab</code> → <code>11. gitlab-runner</code> → <code>12. gitlab-cd-repo</code> → <code>13. gitlab-gitops-demo</code>。</p>
             <p><strong><code>playbooks/k8s.yml</code>（25 步）</strong>：<code>1. crio</code> → <code>2. nfs-client</code> → <code>3. apiserver-lb</code> → <code>4. kubeadm</code> → <code>5. cilium</code> → <code>6. smoke-test</code> → <code>7. node-labels</code> → <code>8. istio</code> → <code>9. hubble-expose</code> → <code>10. cert-manager</code> → <code>11. bastion/cloudflare-tunnel</code> → <code>12. nfs-csi</code> → <code>13. dashboard</code> → <code>14. kube-prometheus-stack</code> → <code>15. demo-app</code> → <code>16. showcase</code> → <code>17. docs-site</code> → <code>18. oidc-auth (serial:1)</code> → <code>19. oidc-rbac</code> → <code>20. vault-secrets-operator</code> → <code>21. argocd</code> → <code>22. dex</code> → <code>23. dex-test-app</code> → <code>24. keycloak-test-app</code> → <code>25. keycloak-native-app</code>。</p>
-            <p><strong>刻意排除在總表外的 3 支 Playbook</strong>：<code>kubeadm-reset.yml</code>（防誤洗叢集）、<code>decommission.yml</code>（清叢集並重開機）、<code>ping.yml</code>（連通測試）。</p>
-            <p><strong>新增 Role 的 4 條鐵律（比照 <code>roles/demo_app</code>）</strong>：① Play 設 <code>become: true</code>，但跑 <code>kubectl</code> 的 task 切回 <code>become: false</code> 以 <code>ubuntu</code> 讀 kubeconfig；② 絕不寫死 Namespace 與網域，改用 <code>{{ istio_namespace }}/k8s-gateway</code> 等變數；③ 讀到 <code>secrets.yml</code> 裡還是 <code>REPLACE_ME</code> 時明確失敗或跳過，不產出空設定；④ 所有 Task 必須冪等（Idempotent），重跑第二次不產生變更。</p>
+            <p><strong>沒排進總表的 3 支 Playbook</strong>：<code>kubeadm-reset.yml</code>（防誤洗叢集）、<code>decommission.yml</code>（清叢集並重開機）、<code>ping.yml</code>（連通測試）。</p>
+            <p><strong>新增 Role 的 4 條鐵律（比照 <code>roles/demo_app</code>）</strong>：① Play 設 <code>become: true</code>，但跑 <code>kubectl</code> 的 task 切回 <code>become: false</code> 以 <code>ubuntu</code> 讀 kubeconfig；② 絕不寫死 Namespace 與網域，改用 <code>{{ istio_namespace }}/k8s-gateway</code> 等變數；③ 讀到 <code>secrets.yml</code> 裡還是 <code>REPLACE_ME</code> 時明確失敗或跳過，不產出空設定；④ 所有 Task 都要冪等（Idempotent），重跑第二次不該有變更。</p>
             <div class="code-block" data-filename="ops-cheatsheet.sh（全部於 [Laptop] repo 根目錄執行）" data-lang="bash" data-highlight="1,4,6,8">
               <pre><code>make build                                  # 建置全環境：openstack → cloudflare → sync secrets → bastion.yml → k8s.yml
 make teardown                               # 拆除全環境（state rm 寫入 openstack/.data-volume-ids.json 保留雙資料碟）
@@ -2729,7 +2837,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <ul>
               <li><strong>共用 S3 Backend</strong>：<code>openstack/main.tf</code> 與 <code>cloudflare/providers.tf</code> 都指向 <code>https://s3.cloudnative.tw:6780</code> 的 <code>terraform-state-k8s</code>（Ceph RGW，用 Keystone <code>OS-EC2</code> 核發的 <code>AWS_*</code> 憑證）。<code>make</code> 與 <code>scripts/</code> 會自動讀 <code>.env</code> 匯出；手動跑原生 <code>terraform</code> 才要自己 export。</li>
               <li><strong>單一私鑰來源</strong>：<code>ansible/files/ssh/id_ed25519</code> 全檔以 AES256 加密進版控，<code>openstack/main.tf</code> 直接讀同目錄 <code>id_ed25519.pub</code> 註冊 Keypair。本機若沒裝 <code>ansible-vault</code>，腳本會自動建快取映像檔 <code>ansible-vault-local</code> 代勞。</li>
-              <li><strong>加密檔同步與防損毀機制</strong>：<code>scripts/sync-cloudflare-secrets.sh</code> 會在 <code>/dev/shm</code> 解密、無變更就跳過（避免 AES Salt 產生雜訊 diff）、重加密並驗證來回解密成功才執行 Atomic 覆寫。延伸閱讀：<a href="getting-started.html">getting-started.html</a>、<a href="teardown.html">teardown.html</a>、<a href="testing.html">testing.html</a>。</li>
+              <li><strong>加密檔同步機制</strong>：<code>scripts/sync-cloudflare-secrets.sh</code> 會在 <code>/dev/shm</code> 解密比對，內容沒變就直接跳過（避免 AES Salt 產生無意義的 diff），有變才重加密並確認可正常解密，最後做 Atomic 覆寫。延伸閱讀：<a href="getting-started.html">getting-started.html</a>、<a href="teardown.html">teardown.html</a>、<a href="testing.html">testing.html</a>。</li>
             </ul>
           </div>
         </details>
@@ -2742,19 +2850,19 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <span class="chapter-pill">07</span>
             <span class="phase-tag">邊界與延伸 · 已知紅線、動手試與多頁文件索引</span>
           </div>
-          <h2>誠實面對 9 條安全與架構紅線、封存實驗，以及讀完能立刻試的 4 件事 <a class="anchor-link" href="#limits-and-reference">#</a></h2>
+          <h2>9 條已知紅線、動手試與常見疑問 <a class="anchor-link" href="#limits-and-reference">#</a></h2>
         </div>
 
-        <p>這套環境的定位是「<strong>全員 Admin 實戰學習、放心弄壞隨時重建</strong>」的團隊私有雲研發平台，因此我們在權限開放與單點容錯上做了有意識的取捨。平常在受限環境裡碰不到的管理功能，在這裡都能直接練手；但若未來要把這套架構搬到對外正式環境，下面這 9 條紅線一定要先看清楚並收緊。</p>
+        <p>這套平台的定位很明確——讓團隊以 Admin 權限實戰學習、而且「弄壞了隨時能重建」，所以在權限控管與單點容錯上放得比較寬。平常在正式環境碰不到的管理後台，在這裡都能直接練手；但如果未來要把這套架構搬去正式環境，下面這 9 條紅線一定要先收緊。</p>
 
         <h3 id="known-limits" data-slide-stop>7.1 9 條已知紅線與不適用情境（When NOT to use as-is） <a class="anchor-link" href="#known-limits">#</a></h3>
 
         <div class="callout danger">
           <div class="callout-title">何時不要直接照搬至正式環境</div>
-          <p><strong>不適合多租戶、嚴格合規稽核、或不能接受單點中斷的正式環境</strong>。為了實驗與團隊協作效率，我們刻意放寬了以下 9 條邊界：</p>
+          <p><strong>這套設定不適合直接照搬到多租戶、要過合規稽核，或不能接受單點中斷的正式環境</strong>。為了方便團隊協作與實驗，目前放寬了這 9 條邊界：</p>
           <ul>
             <li><strong>信任與權限邊界（5 條）</strong>：① 全員共用一把 SSH 私鑰；② Vault 與 ArgoCD 對所有組織成員皆為 Admin（ArgoCD Dex Token 有效期 1 年）；③ 能登入 GitLab 就可觸發 <code>k8s-central-cd</code>（含 <code>destroy_vm</code>），且 GitLab Runner 掛 <code>docker.sock</code> 形同 Bastion Root；④ Vault 單一 Unseal Key（1-of-1）與資料同在 <code>/userap/vault/init.json</code>；⑤ Hubble / Prometheus / Alertmanager 僅靠邊緣 Access 守門，服務本身不認人。</li>
-            <li><strong>架構與資安紅線（4 條）</strong>：⑥ <code>tor</code> 是單點故障，一掛就同時斷 BGP 路由與 apiserver HAProxy；⑦ 底層 OpenStack 網路會丟掉路徑不對稱的連線，k8s-net 主機之間一律經 <code>tor</code>（<code>roles/fabric_routes</code>），改路由時所有主機必須同時套用；⑧ <code>kubernetes-dashboard</code> 上游已退役；⑨ <strong><code>docs/</code> 推上 <code>main</code> 會透過 <code>sync-docs.yml</code> 公開發布到 GitHub Pages</strong>——嚴禁在文件寫入任何密碼或敏感資訊！</li>
+            <li><strong>架構與資安紅線（4 條）</strong>：⑥ <code>tor</code> 是單點故障，一掛就同時斷 BGP 路由與 apiserver HAProxy；⑦ 底層 OpenStack 網路會丟掉路徑不對稱的連線，k8s-net 主機之間一律經 <code>tor</code>（<code>roles/fabric_routes</code>），改路由時所有主機必須同時套用；⑧ <code>kubernetes-dashboard</code> 上游已退役；⑨ <strong><code>docs/</code> 推上 <code>main</code> 會透過 <code>sync-docs.yml</code> 公開發布到 GitHub Pages</strong>——千萬別在文件裡寫任何密碼或敏感資訊。</li>
           </ul>
         </div>
 
@@ -2780,7 +2888,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <span class="badge">FAQ · 入口架構</span>
           </summary>
           <div class="deep-dive-body">
-            <p>第一，這套環境刻意用純 IaaS 模擬企業內部私有雲（不開託管 LBaaS、整個環境僅配 1 個對外 Floating IP 給 Bastion SSH）；第二，如果採 Floating IP + nginx + NodePort，要開 Inbound Port 又難管理大量子網域憑證。採用雙 Tunnel 後完全零 Inbound Port、憑證由 cert-manager Origin CA 全自動續約，且把 Bastion 的 K8s 外部生態系獨立成第二條 Tunnel，打掉 K8s 叢集時 Vault、Keycloak、GitLab 與 Web SSH 都不受影響。</p>
+            <p>第一，這套環境用純 IaaS 模擬企業私有雲，不開託管 LBaaS，整個環境只配 1 個對外 Floating IP 給 Bastion SSH。第二，如果走 Floating IP 搭 nginx 加 NodePort，對外得開 Inbound Port，大量子網域憑證也不好管。改走雙 Tunnel 後對外零 Inbound Port，憑證交給 cert-manager 與 Origin CA 自動續約；再把 Bastion 的外部生態系獨立拉成第二條 Tunnel，打掉 K8s 叢集時 Vault、Keycloak、GitLab 和 Web SSH 都不會受影響。</p>
           </div>
         </details>
 
@@ -2790,7 +2898,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <span class="badge">FAQ · HA 取捨</span>
           </summary>
           <div class="deep-dive-body">
-            <p>很誠實地說：<strong>不算完整無單點 HA</strong>。3 台 Master 可以承受任一台 Control Plane 故障，但單台 <code>tor</code> 本身是刻意接受的單點故障（SPOF）。如果要往正式環境演進，下一步會是雙 TOR（<code>tor-1</code>/<code>tor-2</code> 雙 Route Reflector）搭配 VRRP/Keepalived，或改用 Cilium BGP Control Plane 連向實體機櫃雙交換器。</p>
+            <p>直接講結論：<strong>不算完全無單點的 HA</strong>。3 台 Master 可以扛住任一台 Control Plane 故障，但單台 <code>tor</code> 本身就是目前接受的單點故障（SPOF）。如果要往正式環境演進，下一步會做成雙 TOR（<code>tor-1</code>／<code>tor-2</code> 雙 Route Reflector）搭配 VRRP／Keepalived，或者改用 Cilium BGP Control Plane 連實體機櫃的雙交換器。</p>
           </div>
         </details>
 
@@ -2811,7 +2919,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <span class="badge">FAQ · 正式化改造</span>
           </summary>
           <div class="deep-dive-body">
-            <p>第一，<strong>拆掉高權限單點</strong>：廢除全員共用 SSH 私鑰與 GitLab Runner 掛載 <code>docker.sock</code>（改獨立 Runner VM），把 Vault / ArgoCD / GitLab 改回最小權限 RBAC 並縮短 ArgoCD Token 效期。第二，<strong>消除基礎設施單點</strong>：把單台 <code>tor</code> 升級成雙 TOR，並把單份同碟的 Vault Unseal Key 改成雲端 KMS Auto-Unseal 或多份 Shamir 離線分持。第三，<strong>清掉網路與元件技術債</strong>：取得底層權限查明 OpenStack 網路為何丟掉路徑不對稱的連線，並汰換已退役的 Kubernetes Dashboard。</p>
+            <p>第一，<strong>拆掉高權限單點</strong>：廢除全員共用 SSH 私鑰與 GitLab Runner 掛載 <code>docker.sock</code>（改獨立 Runner VM），把 Vault / ArgoCD / GitLab 改回最小權限 RBAC 並縮短 ArgoCD Token 效期。第二，<strong>消除基礎設施單點</strong>：把單台 <code>tor</code> 升級成雙 TOR，並把跟資料放同碟的單份 Vault Unseal Key 改成雲端 KMS Auto-Unseal 或多份 Shamir 離線分持。第三，<strong>清掉網路與元件技術債</strong>：取得底層權限查明 OpenStack 網路為何丟掉路徑不對稱的連線，並汰換已退役的 Kubernetes Dashboard。</p>
           </div>
         </details>
 
@@ -2821,7 +2929,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
             <span class="badge">FAQ · DSR 實驗</span>
           </summary>
           <div class="deep-dive-body">
-            <p>預設關閉是因為這個私有雲模擬環境只配給 1 個對外 Floating IP（留給 Bastion SSH），目前 DSR 適合從 Fabric 內部（如 Bastion）打 <code>172.31.255.1:8080</code> 來練習。完整實作留在 <code>openstack/templates/frr-init.sh.tftpl</code>：把 <code>openstack/terraform.tfvars</code> 中 <code>l4-0001..0002</code> 的 <code>bgp_role</code> 改成 <code>l4lb</code>、後端節點改成 <code>node</code> 後重建對應 VM（cloud-init 僅首次開機執行），就能親眼看到 <code>tor</code> 用 <code>fib_multipath_hash_policy=1</code> 做 L4 ECMP，以及 Real Server 綁 <code>lo</code> 直接回封包（<code>OutPkts=0</code>）的完整 DSR 實驗（詳見 <a href="l4lb-history.html">l4lb-history.html</a>）。</p>
+            <p>預設沒開，是因為這個環境只配了 1 個對外 Floating IP（留給 Bastion SSH），目前 DSR 比較適合從 Fabric 內部（像 Bastion）打 <code>172.31.255.1:8080</code> 練習。完整實作都留在 <code>openstack/templates/frr-init.sh.tftpl</code>：把 <code>openstack/terraform.tfvars</code> 裡 <code>l4-0001..0002</code> 的 <code>bgp_role</code> 改成 <code>l4lb</code>、後端節點改成 <code>node</code>，再重建對應 VM（cloud-init 只在首次開機執行），就能親眼看到 <code>tor</code> 用 <code>fib_multipath_hash_policy=1</code> 做 L4 ECMP，以及 Real Server 綁 <code>lo</code> 直接回封包（<code>OutPkts=0</code>）的完整 DSR 運作（詳見 <a href="l4lb-history.html">l4lb-history.html</a>）。</p>
           </div>
         </details>
 
@@ -2898,6 +3006,7 @@ make install-hooks                          # 安裝 pre-commit hook，commit �
         <li><a class="toc-link" href="#user-deploy-guide"><span class="toc-num">05</span>日常開發與服務部署</a></li>
         <li><a class="toc-link toc-sub" href="#gitops-and-storage">5.1 GHCR、GitLab 與 ArgoCD</a></li>
         <li><a class="toc-link toc-sub" href="#quick-deploy-code">5.2 最小上線、VSO 與 NFS</a></li>
+        <li><a class="toc-link toc-sub" href="#local-access">5.3 本機 SSH 與桌面版 VS Code</a></li>
         <li><a class="toc-link" href="#maintainer-iac-guide"><span class="toc-num">06</span>修改與重建平台本身</a></li>
         <li><a class="toc-link toc-sub" href="#three-ship-paths">6.1 Bastion 雙 Runner 變更</a></li>
         <li><a class="toc-link toc-sub" href="#rebuild-and-rules">6.2 四種重建與順序</a></li>
