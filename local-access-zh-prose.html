@@ -1334,7 +1334,7 @@ $ kubectl get nodes --no-headers | wc -l
         <div class="callout pitfall">
           <div class="callout-title">到 Cloudflare 的連線超過 250 ms，Coder 擴充套件就登入失敗</div>
           <p>VS Code 擴充套件跑在 Node.js 上，Node 遇到一個網址有好幾個 IP 時，每個 IP 只等 250 ms 就換下一個，全部等不到就放棄。這時 VS Code 會跳出「Failed to log in to Coder server」，訊息裡是一串 <code>connect ETIMEDOUT</code>。</p>
-          <p>我們實測時，筆電開著 Tailscale 的 exit node，流量先繞回台灣再出去，Cloudflare 又把它接到洛杉磯的機房，建立連線要 300 ms 左右，就碰上了這個問題。同一台電腦上的 <code>ssh bastion</code> 與 <code>coder</code> CLI 不受影響，它們不是 Node 寫的。關掉 exit node 之後，連線時間降到 11 ms，再按一次 <strong>VS Code Desktop</strong> 就連上了。</p>
+          <p>實測一般網路直接連 Cloudflare 只要 11 ms，只有網路繞了遠路才會碰到，例如透過 VPN 從別的國家出去。同一台電腦上的 <code>ssh bastion</code> 與 <code>coder</code> CLI 不受影響，它們不是 Node 寫的。碰到的話，換一條不繞路的網路再按一次 <strong>VS Code Desktop</strong>。</p>
         </div>
 
         <p><strong>workspace 的連線走 Coder 的中繼。</strong>Coder 會先試著讓你的電腦和 workspace 直接連線，在我們的網路環境裡打不通，會改走 Coder server 內建的中繼（DERP）。功能完全一樣，只是每個按鍵都多繞一段，打字的延遲比網頁版略高。</p>

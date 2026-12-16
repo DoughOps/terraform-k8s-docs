@@ -921,7 +921,7 @@ $ <span class="code-hl">scp ./notes.md bastion:/tmp/</span></code></pre>
           <div class="card danger">
             <div class="card-eyebrow">超過 250 ms 就失敗</div>
             <h3 class="card-title">Coder 擴充套件登入失敗</h3>
-            <p>Node 對每個 IP 只等 250 ms。開著 Tailscale exit node 繞回台灣時約 300 ms，VS Code 跳出 <code>connect ETIMEDOUT</code>。關掉 exit node 再按一次。</p>
+            <p>Node 對每個 IP 只等 250 ms。網路繞遠路（例如 VPN 從別的國家出去）時，VS Code 會跳出 <code>connect ETIMEDOUT</code>。換一條不繞路的網路再按一次。</p>
           </div>
           <div class="card subtle">
             <div class="card-eyebrow">不是直連</div>
@@ -939,7 +939,7 @@ $ <span class="code-hl">scp ./notes.md bastion:/tmp/</span></code></pre>
         </div>
       </div>
       <div class="slide-notes">
-        第一個限制最容易踩到：VPN exit node 讓延遲變高。看到 Failed to log in to Coder server 就先關 VPN。
+        第一個限制只有網路繞遠路時才會碰到。看到 Failed to log in to Coder server，先檢查是不是開著 VPN。
       </div>
     </section>
 
